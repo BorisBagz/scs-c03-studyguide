@@ -956,7 +956,7 @@
         "c": "Depende de us-east-1, que estaría caída.",
         "d": "Parameter Store no ofrece replicación entre Regiones de parámetros."
       },
-      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html"
+      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/replicate-secrets.html"
     },
     {
       "id": "DP-129",
@@ -1024,7 +1024,7 @@
         "b": "El suscriptor de análisis no recibiría esos mensajes, en lugar de recibirlos enmascarados.",
         "d": "El cifrado del tema no se aplica por suscriptor de esa forma, y el análisis no recibiría nada."
       },
-      "reference": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-data-protection-deidentify-policy.html"
+      "reference": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-data-protection-operations.html"
     },
     {
       "id": "DP-131",

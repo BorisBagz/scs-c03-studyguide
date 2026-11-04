@@ -43,3 +43,14 @@ Basada en preguntas reales del SCS-C03. Objetivo: que una pregunta no se pueda r
 ## Auditoría
 
 `python3 scripts/audit_questions.py` puntúa señales de debilidad (0 = tipo examen, ≥6 = fácil). Calibración: las preguntas reales de referencia sacan 0–2. Usar `--csv` para priorizar la reescritura.
+
+## Flujo de trabajo
+
+El banco se genera desde `scripts/bank/<dominio>.py` (datos Python, más fáciles de revisar que JSON escapado). No edites los JSON a mano.
+
+```
+python3 scripts/bank/detection.py          # valida y escribe frontend/data/questions/detection.json
+python3 scripts/audit_questions.py         # auditoría de dificultad
+```
+
+`scripts/bank/lib.py` valida el esquema (4 opciones en single, `(Select N.)` en multiple, `why_wrong` para cada distractor, referencia https) y reparte la posición de la respuesta correcta entre A–D de forma determinista. Las referencias se verificaron contra docs.aws.amazon.com detectando redirecciones (una página inexistente redirige a la raíz de la guía con HTTP 200).

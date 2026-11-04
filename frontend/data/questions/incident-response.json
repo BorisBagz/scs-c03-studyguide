@@ -281,7 +281,7 @@
         "d": "Cambiar la retención de logs reduce evidencia, pero no es un mecanismo de acceso.",
         "f": "Los conformance packs del equipo de seguridad anteriores al ataque no son persistencia del atacante."
       },
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/source-containment.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/contain.html"
     },
     {
       "id": "INC-109",
@@ -349,7 +349,7 @@
         "b": "Detective se puede habilitar en cuentas independientes; la administración delegada es opcional.",
         "c": "Detective obtiene CloudTrail de flujos propios; no requiere un organization trail."
       },
-      "reference": "https://docs.aws.amazon.com/detective/latest/adminguide/detective-prerequisites.html"
+      "reference": "https://docs.aws.amazon.com/detective/latest/userguide/detective-prerequisites.html"
     },
     {
       "id": "INC-111",
@@ -485,7 +485,7 @@
         "b": "Si Identity Center usa el IdP externo como fuente de identidad, la autenticación falla cuando el IdP no está disponible.",
         "c": "Las SCPs nunca conceden permisos; solo limitan los máximos."
       },
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/preparation-summary.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/prepare.html"
     },
     {
       "id": "INC-115",
@@ -947,7 +947,7 @@
         "e": "La cuenta comprometida no es confiable, y el atacante podría alterar la evidencia.",
         "f": "Claves personales dificultan el acceso controlado y la cadena de custodia."
       },
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/collect-relevant-artifacts.html"
+      "reference": "https://docs.aws.amazon.com/solutions/latest/automated-forensics-orchestrator-for-amazon-ec2/architecture-overview.html"
     },
     {
       "id": "INC-128",
@@ -984,7 +984,7 @@
         "e"
       ],
       "explanation": "Primero se evita que Auto Scaling termine la instancia y se la protege. Luego se aísla para contener. La memoria se captura antes de cualquier acción que la pueda perder, después los discos, y el análisis se hace sobre copias en la cuenta forense.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/collect-relevant-artifacts.html"
+      "reference": "https://docs.aws.amazon.com/solutions/latest/automated-forensics-orchestrator-for-amazon-ec2/architecture-overview.html"
     },
     {
       "id": "INC-129",
@@ -1016,7 +1016,7 @@
         "d"
       ],
       "explanation": "El ciclo de vida incluye preparación, detección y análisis, contención, erradicación y recuperación, y actividades posteriores al incidente, que alimentan una nueva preparación.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/preparation-summary.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/prepare.html"
     },
     {
       "id": "INC-130",
@@ -1079,7 +1079,7 @@
         "p5": "e"
       },
       "explanation": "Cada acción contiene la amenaza en el plano adecuado sin destruir evidencia: desactivar la clave (sin borrarla), invalidar sesiones, aislar en red, impedir invocaciones y bloquear el acceso público. Terminar el recurso destruye evidencia.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/source-containment.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/contain.html"
     },
     {
       "id": "INC-131",
@@ -1210,7 +1210,7 @@
         "b": "Ejecutar herramientas dentro de la instancia comprometida altera la evidencia y depende de un entorno no confiable.",
         "d": "Trabaja dentro de la cuenta comprometida."
       },
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/preparation-summary.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/prepare.html"
     },
     {
       "id": "INC-134",
@@ -1381,7 +1381,7 @@
         "d": "Facilita destruir evidencia; no acelera el aislamiento.",
         "e": "Retrasa la contención; la severidad no debe ser la única condición para aislar."
       },
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/preparation-summary.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/prepare.html"
     },
     {
       "id": "INC-138",
@@ -1602,7 +1602,7 @@
         "d"
       ],
       "explanation": "Después de contener se erradica y se recupera. El análisis de causa raíz identifica qué falló, esos aprendizajes actualizan runbooks, controles y detecciones, y un game day valida que las mejoras funcionan.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/preparation-summary.html"
+      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/prepare.html"
     },
     {
       "id": "INC-144",
@@ -1665,7 +1665,7 @@
         "p5": "e"
       },
       "explanation": "La memoria y el instance store se pierden al detener la instancia, así que se capturan desde dentro mientras corre. Los discos EBS se preservan con snapshots, la actividad de red con Flow Logs y la actividad de la API con CloudTrail. Un AMI con la configuración por defecto reinicia la instancia y no captura los datos del instance store.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/collect-relevant-artifacts.html"
+      "reference": "https://docs.aws.amazon.com/solutions/latest/automated-forensics-orchestrator-for-amazon-ec2/architecture-overview.html"
     },
     {
       "id": "INC-145",

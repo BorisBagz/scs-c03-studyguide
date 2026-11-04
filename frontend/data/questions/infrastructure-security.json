@@ -258,7 +258,7 @@
         "b": "Allow es una acción terminante: las solicitudes a /upload dejarían de evaluarse con todas las demás reglas.",
         "c": "Excluye a /upload de todas las reglas del grupo, no solo de la de tamaño."
       },
-      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-managed-rule-group-rule-action-override.html"
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl-rule-group-override-options.html"
     },
     {
       "id": "INF-108",
@@ -598,7 +598,7 @@
         "c": "El orden de evaluación no cambia el valor de la variable.",
         "d": "HOME_NET no se calcula a partir del tráfico observado."
       },
-      "reference": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/rule-groups-ip-sets.html"
+      "reference": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/rule-group-settings.html"
     },
     {
       "id": "INF-118",
@@ -632,7 +632,7 @@
         "c": "Los ALB terminan TLS para tráfico entrante a aplicaciones propias, no para tráfico saliente hacia internet.",
         "d": "Traffic Mirroring copia paquetes cifrados; no los descifra."
       },
-      "reference": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection.html"
+      "reference": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-configurations.html"
     },
     {
       "id": "INF-119",

@@ -67,7 +67,7 @@
         "b": "Un Allow en una SCP no niega nada a los demás si la SCP FullAWSAccess sigue adjunta.",
         "d": "Impide también el uso normal de GuardDuty, CloudTrail y Organizations por los equipos."
       },
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
     },
     {
       "id": "GOV-103",
@@ -237,7 +237,7 @@
         "c": "Es correctivo: el recurso está público hasta que se remedia.",
         "d": "Los administradores de cada cuenta podrían desactivar la configuración."
       },
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html"
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_policies.html"
     },
     {
       "id": "GOV-108",
@@ -276,7 +276,7 @@
         "d": "No reemplazan IAM: los principales siguen necesitando permisos para llamar a las APIs.",
         "e": "Se aplican al estado del servicio, no a la evaluación de cada llamada a la API."
       },
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html"
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_policies.html"
     },
     {
       "id": "GOV-109",
@@ -310,7 +310,7 @@
         "c": "Limita al root, pero las credenciales siguen existiendo y se podrían recuperar.",
         "d": "La contraseña sigue existiendo y se puede recuperar con el correo de la cuenta."
       },
-      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user-access-management.html"
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-enable-root-access.html"
     },
     {
       "id": "GOV-110",
@@ -378,7 +378,7 @@
         "b": "Las reglas de Config detectan después de crear el recurso.",
         "d": "Las tag policies estandarizan etiquetas; no evalúan el cifrado."
       },
-      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/proactive-controls.html"
+      "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/proactive-controls.html"
     },
     {
       "id": "GOV-112",
@@ -1332,7 +1332,7 @@
         "b": "La remediación ocurre después de crear el recurso.",
         "d": "Las SCPs son otro lenguaje y no evalúan configuraciones completas."
       },
-      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config-rules.html"
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_components.html"
     },
     {
       "id": "GOV-138",

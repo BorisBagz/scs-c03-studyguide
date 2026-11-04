@@ -101,7 +101,7 @@
         "c": "Un Allow en una SCP no anula un Deny explícito.",
         "d": "Los permissions boundaries también se aplican a servicios globales y habría que administrarlos en cada rol."
       },
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples.html"
     },
     {
       "id": "IAM-104",
@@ -422,7 +422,7 @@
         "b": "La duración máxima del rol también aplica a la API y la CLI fuera del role chaining.",
         "d": "La duración no se hereda de la sesión anterior; el límite es fijo por el encadenamiento."
       },
-      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_terms-and-concepts.html"
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
     },
     {
       "id": "IAM-113",
@@ -592,7 +592,7 @@
         "c": "El informe es por cuenta, no cubre permisos no usados y hay que procesarlo.",
         "d": "Detective investiga actividad; no genera hallazgos de acceso sin uso."
       },
-      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-unused-access.html"
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-create-unused.html"
     },
     {
       "id": "IAM-118",
