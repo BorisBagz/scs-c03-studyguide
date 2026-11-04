@@ -221,8 +221,88 @@ function renderExamCard() {
     : `Examen de ${n} o test corto de ${Math.min(QuizEngine.SHORT_SIZE, total)}: preguntas aleatorias de los 6 dominios, repartidas según su peso en el examen.`;
   $("#exam-start-btn").disabled = !loaded || total === 0;
   $("#exam-short-btn").disabled = !loaded || total === 0;
+  renderCustomCard();
   if (typeof Sim !== "undefined") Sim.renderCard();
 }
+
+// ---------- Test personalizado: dominios elegidos + número de preguntas ----------
+
+const CUSTOM_KEY = "scs.custom";
+const CUSTOM_PRESETS = [10, 20, 30, 50];
+let customSel = new Set();
+let customBuilt = false;
+
+try {
+  const saved = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "null");
+  if (saved && Array.isArray(saved.domains)) customSel = new Set(saved.domains.filter((id) => DOMAINS.some((d) => d.id === id)));
+  if (saved && saved.size) setTimeout(() => ($("#custom-size").value = saved.size), 0);
+} catch (e) {
+  /* sin almacenamiento: se usan valores por defecto */
+}
+
+function customAvailable() {
+  return DOMAINS.filter((d) => customSel.has(d.id)).reduce((s, d) => s + (questionCounts[d.id] || 0), 0);
+}
+
+function renderCustomCard() {
+  const box = $("#custom-domains");
+  if (!box) return;
+  if (!customBuilt) {
+    box.innerHTML = DOMAINS.map(
+      (d) => `<label class="cdom" style="--c:${d.color}">
+        <input type="checkbox" value="${esc(d.id)}" />
+        <span class="dot" aria-hidden="true"></span>
+        <span class="cdom-name">${esc(d.short)}</span>
+        <span class="cdom-n" data-count="${esc(d.id)}"></span>
+      </label>`
+    ).join("");
+    $("#custom-presets").innerHTML =
+      CUSTOM_PRESETS.map((n) => `<button type="button" class="btn btn-secondary preset" data-n="${n}">${n}</button>`).join("") +
+      `<button type="button" class="btn btn-secondary preset" data-n="all">Todas</button>`;
+    customBuilt = true;
+  }
+  box.querySelectorAll("input").forEach((i) => (i.checked = customSel.has(i.value)));
+  DOMAINS.forEach((d) => {
+    const el = box.querySelector(`[data-count="${d.id}"]`);
+    if (el) el.textContent = questionCounts[d.id] === undefined ? "" : questionCounts[d.id] ?? "–";
+  });
+  const avail = customAvailable();
+  const input = $("#custom-size");
+  input.max = avail || "";
+  const sel = customSel.size;
+  $("#custom-sub").textContent = !sel
+    ? "Elige uno o más dominios y cuántas preguntas quieres."
+    : `${plural(sel, "dominio", "dominios")} · ${plural(avail, "pregunta disponible", "preguntas disponibles")}. Se reparten según el peso de cada dominio en el examen.`;
+  $("#custom-start-btn").disabled = !sel || !avail;
+  $("#custom-presets").querySelectorAll(".preset").forEach((b) => (b.disabled = !avail));
+}
+
+$("#custom-domains").addEventListener("change", (e) => {
+  const input = e.target.closest("input");
+  if (!input) return;
+  input.checked ? customSel.add(input.value) : customSel.delete(input.value);
+  renderCustomCard();
+});
+$("#custom-presets").addEventListener("click", (e) => {
+  const b = e.target.closest(".preset");
+  if (!b || b.disabled) return;
+  const avail = customAvailable();
+  $("#custom-size").value = b.dataset.n === "all" ? avail : Math.min(Number(b.dataset.n), avail);
+});
+$("#custom-start-btn").addEventListener("click", (e) => {
+  if (e.currentTarget.disabled) return;
+  const avail = customAvailable();
+  const raw = parseInt($("#custom-size").value, 10);
+  const size = Math.max(1, Math.min(Number.isFinite(raw) ? raw : 20, avail));
+  $("#custom-size").value = size;
+  const domains = DOMAINS.filter((d) => customSel.has(d.id)).map((d) => d.id);
+  try {
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify({ domains, size }));
+  } catch (err) {
+    /* opcional */
+  }
+  startQuiz({ kind: "custom", domains, size });
+});
 
 async function loadQuestionCounts() {
   await Promise.all(
@@ -251,7 +331,12 @@ async function startQuiz(spec) {
       return;
     }
     activeSpec = spec;
-    activeDomain = spec.kind === "exam" ? { id: "exam", name: spec.size ? "Test corto" : "Examen completo", color: "var(--ink)", tint: "var(--line)" } : spec.domain;
+    activeDomain =
+      spec.kind === "exam"
+        ? { id: "exam", name: spec.size ? "Test corto" : "Examen completo", color: "var(--ink)", tint: "var(--line)" }
+        : spec.kind === "custom"
+        ? { id: "custom", name: "Test personalizado", color: "var(--ink)", tint: "var(--line)" }
+        : spec.domain;
     views.quiz.style.setProperty("--c", activeDomain.color);
     showView("quiz");
     renderQuestion();
@@ -503,8 +588,9 @@ $("#quiz-exit-btn").addEventListener("click", () => {
 
 function finishQuiz() {
   const r = QuizEngine.computeResults();
-  const isExam = activeSpec.kind === "exam";
-  // El examen completo se registra como un intento por dominio (el esquema de sync no cambia).
+  const isCustom = activeSpec.kind === "custom";
+  const isExam = activeSpec.kind === "exam" || isCustom; // se registran y desglosan por dominio
+  // El examen completo y el test personalizado se registran como un intento por dominio (el esquema de sync no cambia).
   if (isExam) {
     DOMAINS.forEach((d) => {
       const bd = r.byDomain[d.id];
@@ -528,9 +614,11 @@ function finishQuiz() {
           return `<li style="--c:${x.color}"><span class="attempt-domain"><span class="dot"></span>${esc(x.name)}</span><span class="attempt-score">${b.score}/${b.total}</span><div class="meter" role="img" aria-label="${p}% de aciertos"><span style="width:${p}%"></span></div></li>`;
         })
         .join("")}</ul>
-       <p class="result-note">Referencia: el examen real se aprueba con 750 sobre 1000 en una escala propia de AWS; este porcentaje es orientativo y no equivale a esa escala.</p>`
+       ${isCustom ? "" : `<p class="result-note">Referencia: el examen real se aprueba con 750 sobre 1000 en una escala propia de AWS; este porcentaje es orientativo y no equivale a esa escala.</p>`}`
     : "";
-  const sub = isExam ? (activeSpec.size ? "Test corto terminado" : "Examen completo terminado") : activeSpec.limit ? `Quiz rápido · ${r.total} preguntas` : "Quiz completado";
+  const sub = isCustom
+    ? `Test personalizado · ${plural(r.total, "pregunta", "preguntas")}`
+    : isExam ? (activeSpec.size ? "Test corto terminado" : "Examen completo terminado") : activeSpec.limit ? `Quiz rápido · ${r.total} preguntas` : "Quiz completado";
 
   $("#results-card").innerHTML = `<article class="result" style="--c:${d.color}">
     <h1 tabindex="-1" data-focus>${esc(d.name)}</h1>

@@ -2134,3 +2134,50 @@ body[data-view="simReview"] .app-header {
     white-space: nowrap;
   }
 }
+
+/* ---------- Test personalizado ---------- */
+.custom-card { margin-top: 0; }
+.custom-field { margin: 0; padding: 0; border: 0; min-width: 0; }
+.custom-field > legend, .custom-legend {
+  padding: 0;
+  margin: 0 0 8px;
+  font: 700 13px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.custom-domains { display: flex; flex-wrap: wrap; gap: 8px; }
+.cdom {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  font: 600 14px var(--font-body);
+}
+.cdom input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.cdom .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+.cdom-n { color: var(--muted); font-weight: 500; font-size: 13px; }
+.cdom:has(input:checked) {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+}
+.cdom:has(input:focus-visible) { outline: 3px solid var(--c); outline-offset: 2px; }
+.custom-size-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.custom-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.custom-presets .preset { min-width: 52px; padding-inline: 14px; }
+.custom-size {
+  width: 96px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 16px var(--font-body);
+}

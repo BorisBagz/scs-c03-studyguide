@@ -68,7 +68,7 @@ const QuizEngine = (() => {
     return correct.length === givenSorted.length && correct.every((v, i) => v === givenSorted[i]);
   }
 
-  // spec: { kind: "exam" } | { kind: "domain", domain, limit? }
+  // spec: { kind: "exam", size? } | { kind: "domain", domain, limit? } | { kind: "custom", domains: [ids], size }
   async function load(spec) {
     let list;
     if (spec.kind === "exam") {
@@ -76,6 +76,13 @@ const QuizEngine = (() => {
       const counts = allocate(spec.size || EXAM_SIZE, pools.map((p) => ({ id: p.d.id, weight: p.d.weight, avail: p.qs.length })));
       list = pools.flatMap((p) => shuffle(p.qs).slice(0, counts[p.d.id]));
       currentDomain = { id: "exam", name: spec.size ? "Test corto" : "Examen completo" };
+    } else if (spec.kind === "custom") {
+      // Dominios elegidos; las preguntas se reparten según el peso de cada dominio entre los elegidos.
+      const chosen = DOMAINS.filter((d) => spec.domains.includes(d.id));
+      const pools = await Promise.all(chosen.map(async (d) => ({ d, qs: await fetchDomain(d) })));
+      const counts = allocate(spec.size, pools.map((p) => ({ id: p.d.id, weight: p.d.weight, avail: p.qs.length })));
+      list = pools.flatMap((p) => shuffle(p.qs).slice(0, counts[p.d.id]));
+      currentDomain = { id: "custom", name: "Test personalizado" };
     } else {
       list = await fetchDomain(spec.domain);
       if (spec.limit) list = shuffle(list).slice(0, spec.limit);
