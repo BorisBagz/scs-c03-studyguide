@@ -31,6 +31,16 @@ function fmt(s) {
   return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
+// Motivo por el que falla cada distractor (campo opcional `why_wrong`: { idOpcion: "texto" }).
+function whyWrongHtml(q) {
+  const ww = q.why_wrong;
+  if (!ww || !Array.isArray(q.options)) return "";
+  const items = q.options
+    .filter((o) => ww[o.id])
+    .map((o) => `<li><span class="opt-key">${esc(o.id.toUpperCase())}</span><span>${fmt(ww[o.id])}</span></li>`);
+  return items.length ? `<p class="feedback-why-h">Por qué fallan las demás</p><ul class="feedback-why">${items.join("")}</ul>` : "";
+}
+
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -468,6 +478,7 @@ function revealAnswer(selected) {
   fb.innerHTML = `<p class="feedback-title">${ok ? "Correcto" : "Incorrecto"}</p>
     ${answerLine}
     <p class="feedback-body">${fmt(q.explanation)}</p>
+    ${whyWrongHtml(q)}
     ${link}`;
   fb.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }

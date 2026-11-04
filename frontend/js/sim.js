@@ -541,6 +541,7 @@ const Sim = (() => {
             ${detail}
           </div>
           <p class="feedback-body">${fmt(q.explanation)}</p>
+          ${whyWrongHtml(q)}
           ${link}
         </div>
       </details>

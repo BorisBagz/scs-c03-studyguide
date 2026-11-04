@@ -390,32 +390,37 @@
     },
     {
       "id": "IAM-114",
-      "type": "single",
+      "type": "scenario",
       "topic": "politicas-recursos-confianza",
-      "question": "A company has more than 300 accounts in AWS Organizations, and accounts are added every week. A central S3 bucket must be readable by any IAM principal in the organization and by no one else.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "question": "A company has more than 300 accounts in AWS Organizations, and accounts move between OUs every week. A central S3 bucket must allow s3:GetObject only to IAM principals in accounts that are anywhere under the Analytics OU (ou-ab12-11111111), including nested OUs. No other principal can have access, including anonymous users. The account that owns the bucket is also in the Analytics OU.\n\nThe bucket policy has one Allow statement for s3:GetObject with Principal set to \"*\". No other policies grant access to the bucket.\n\nWhich condition meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Add a bucket policy statement that allows s3:GetObject to Principal \"*\" with the condition aws:PrincipalOrgID equal to the organization ID."
+          "text": "`\"ForAllValues:StringLike\": {\"aws:PrincipalOrgPaths\": \"o-a1b2c3d4e5/r-ab12/ou-ab12-11111111/*\"}`"
         },
         {
           "id": "b",
-          "text": "Create a role in the bucket's account and require all accounts to assume it through role chaining."
+          "text": "`\"ForAnyValue:StringLike\": {\"aws:PrincipalOrgPaths\": \"o-a1b2c3d4e5/r-ab12/ou-ab12-11111111/*\"}`"
         },
         {
           "id": "c",
-          "text": "Add every account ID to the Principal element of the bucket policy and update it with a Lambda function when accounts are created."
+          "text": "`\"StringEquals\": {\"aws:PrincipalOrgID\": \"ou-ab12-11111111\"}`"
         },
         {
           "id": "d",
-          "text": "Use S3 ACLs to grant READ to the canonical user ID of each account in the organization."
+          "text": "`\"ForAnyValue:StringLike\": {\"aws:ResourceOrgPaths\": \"o-a1b2c3d4e5/r-ab12/ou-ab12-11111111/*\"}`"
         }
       ],
       "correct": [
-        "a"
+        "b"
       ],
-      "explanation": "aws:PrincipalOrgID limita el acceso a principales de la organización y se actualiza solo al agregar cuentas. Las ACLs están desaconsejadas (Object Ownership: bucket owner enforced).",
-      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html"
+      "explanation": "aws:PrincipalOrgPaths contiene la ruta de Organizations de la cuenta del llamador y es una clave multivalor, así que se usa con un set operator. ForAnyValue:StringLike exige que la clave exista y que algún valor coincida. El comodín al final de la ruta cubre la OU y todas sus OUs anidadas. Como evalúa la ubicación actual de la cuenta, los movimientos entre OUs no requieren cambiar la política.",
+      "why_wrong": {
+        "a": "ForAllValues devuelve true cuando la clave no está en la petición. Una petición anónima no trae aws:PrincipalOrgPaths, así que el bucket queda público.",
+        "c": "aws:PrincipalOrgID recibe el ID de la organización (o-...), no el de una OU. La condición nunca coincide y nadie obtiene acceso.",
+        "d": "aws:ResourceOrgPaths describe la ruta de la cuenta dueña del recurso, no la del llamador. Como el bucket está en Analytics, la condición se cumple para cualquier principal."
+      },
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html"
     },
     {
       "id": "IAM-115",

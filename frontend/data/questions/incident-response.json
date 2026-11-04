@@ -1052,40 +1052,45 @@
       "id": "INC-134",
       "type": "multiple",
       "topic": "evidencia-forense",
-      "question": "A security engineer must preserve evidence from a compromised EC2 instance before the instance is terminated.\n\nWhich data should the engineer capture? (Select THREE.)",
+      "question": "Amazon GuardDuty reports that an EC2 instance has an active command-and-control (C2) session with an external IP address. The instance has an EBS root volume and an instance store volume that holds application temporary data. It is the only instance in its subnet. Its security group allows inbound traffic from a corporate CIDR range only, and outbound traffic to anywhere.\n\nThe incident response plan requires the team to stop all communication with the C2 server immediately, including connections that are already established. The team must also preserve volatile memory and all disk data before the instance is terminated.\n\nWhich actions should the security engineer take? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "A copy of the AWS managed policies attached to the role"
+          "text": "Replace the instance's security group with an isolation security group that has no inbound rules and no outbound rules."
         },
         {
           "id": "b",
-          "text": "Instance metadata such as tags, security groups, attached IAM role, and network interfaces"
+          "text": "Associate the subnet with a network ACL whose inbound and outbound rules deny all traffic."
         },
         {
           "id": "c",
-          "text": "A memory dump of the running instance"
+          "text": "Use Systems Manager Run Command to run a pre-staged memory acquisition tool and write the image to an evidence S3 bucket before any stop or reboot."
         },
         {
           "id": "d",
-          "text": "An AMI of a different, healthy instance"
+          "text": "Create an AMI of the instance with default settings so that the root volume and the instance store volume are captured together."
         },
         {
           "id": "e",
-          "text": "The AWS Trusted Advisor report for the account"
+          "text": "Copy the instance store contents to an evidence location, and create snapshots of all attached EBS volumes."
         },
         {
           "id": "f",
-          "text": "Snapshots of all attached EBS volumes"
+          "text": "Stop the instance to freeze its state, and then create snapshots of all attached EBS volumes."
         }
       ],
       "correct": [
         "b",
         "c",
-        "f"
+        "e"
       ],
-      "explanation": "La evidencia útil incluye la memoria volátil, los discos y el contexto de la instancia (configuración de red, rol, tags). Una instancia sana o los informes de Trusted Advisor no aportan evidencia del incidente.",
-      "reference": "https://docs.aws.amazon.com/security-ir/latest/userguide/collect-relevant-artifacts.html"
+      "explanation": "Contención: las conexiones rastreadas (tracked) por el security group no se interrumpen al quitar o cambiar reglas; una network ACL es stateless y corta el tráfico existente de inmediato. Como la instancia es la única de la subnet, la NACL no afecta a otras cargas. Preservación: la memoria y el instance store son volátiles. La memoria se captura con la instancia en ejecución, y el instance store se copia antes de detenerla o terminarla, porque un snapshot de EBS no lo incluye.",
+      "why_wrong": {
+        "a": "Cambiar el security group no corta las conexiones rastreadas ya establecidas; la sesión C2 activa continúa.",
+        "d": "CreateImage reinicia la instancia por defecto, así que se pierde la memoria, y el AMI no captura los datos del instance store.",
+        "f": "Detener la instancia borra la memoria y los datos del instance store antes de capturarlos."
+      },
+      "reference": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/security-group-connection-tracking.html"
     },
     {
       "id": "INC-135",

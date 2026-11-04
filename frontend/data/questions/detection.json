@@ -235,32 +235,37 @@
     },
     {
       "id": "DET-109",
-      "type": "single",
+      "type": "scenario",
       "topic": "cloudtrail",
-      "question": "A company must ensure that CloudTrail logs from all accounts are collected in a central log archive account, that member accounts cannot stop or modify the logging, and that new accounts are covered automatically.\n\nWhich solution meets these requirements?",
+      "question": "A company has an organization trail that was created in the management account. The trail delivers log files to a versioned S3 bucket in a dedicated log archive account, and new accounts are covered automatically.\n\nAn audit adds two requirements. Any modification or deletion of a delivered log file must be detectable. Log files must not be deletable or overwritable by anyone for 365 days after delivery, including log archive account administrators who have full Amazon S3 permissions.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
       "options": [
         {
           "id": "a",
-          "text": "Enable CloudTrail Insights in each account and send the events to the log archive account."
+          "text": "Enable log file integrity validation on the organization trail. Enable S3 Object Lock on the bucket with a default retention period of 365 days in compliance mode."
         },
         {
           "id": "b",
-          "text": "Create an organization trail from the management account (or a delegated administrator) that delivers to an S3 bucket in the log archive account."
+          "text": "Enable log file integrity validation on the organization trail. Enable S3 Object Lock on the bucket with a default retention period of 365 days in governance mode."
         },
         {
           "id": "c",
-          "text": "Create a trail in each account with a CloudFormation StackSet and deny cloudtrail:StopLogging with an IAM policy."
+          "text": "Enable log file integrity validation on the organization trail. Add a bucket policy statement that denies s3:DeleteObject and s3:DeleteObjectVersion to all principals."
         },
         {
           "id": "d",
-          "text": "Use CloudTrail event history in each account, which retains management events for 90 days."
+          "text": "Replace the organization trail with a trail in each account deployed by a StackSet with automatic deployment, an SCP that denies cloudtrail:StopLogging, and compliance-mode Object Lock."
         }
       ],
       "correct": [
-        "b"
+        "a"
       ],
-      "explanation": "Un organization trail se aplica a todas las cuentas, incluidas las nuevas, y las cuentas miembro no pueden modificarlo ni detenerlo. El event history solo guarda 90 días de eventos de administración y no centraliza.",
-      "reference": "https://docs.aws.eu/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
+      "explanation": "Son dos requisitos distintos con dos controles distintos. La integrity validation de CloudTrail genera digest files firmados que permiten detectar si un log fue modificado o borrado tras la entrega (detección, no prevención). Object Lock en compliance mode impide borrar o sobrescribir versiones durante la retención a cualquier usuario, incluida la root de la cuenta, y la retención no se puede acortar. La retención por defecto del bucket se aplica sola a cada objeto nuevo, sin trabajo adicional.",
+      "why_wrong": {
+        "b": "En governance mode, un principal con s3:BypassGovernanceRetention puede borrar o acortar la retención. Un administrador con permisos completos de S3 lo tiene.",
+        "c": "Los administradores de la cuenta log archive pueden editar o eliminar la bucket policy y luego borrar los objetos. Una política no es inmutable.",
+        "d": "No habilita integrity validation, así que no detecta modificaciones. Además, trails por cuenta con StackSet y SCP es más overhead que el organization trail existente."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
     },
     {
       "id": "DET-110",

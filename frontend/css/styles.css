@@ -793,6 +793,31 @@ a.col:hover .seg {
 .feedback-body {
   margin: 0;
 }
+.feedback-why-h {
+  margin: 14px 0 6px;
+  font-weight: 600;
+}
+.feedback-why {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-width: 62ch;
+}
+.feedback-why li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.feedback-why .opt-key {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 12px;
+}
 .feedback-link {
   display: inline-block;
   margin-top: 12px;

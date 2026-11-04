@@ -1047,32 +1047,37 @@
     },
     {
       "id": "DP-137",
-      "type": "single",
+      "type": "scenario",
       "topic": "inmutabilidad-datos",
-      "question": "The security team must ensure that only code from trusted publishers can be deployed to Lambda functions, and that code modified after signing is rejected.\n\nWhich solution meets these requirements?",
+      "question": "A company attaches a Lambda code signing configuration to its functions. The configuration lists two signing profiles as allowed publishers, and its untrusted artifact policy is set to Warn. An investigation finds that a function was deployed with code signed by a profile that is not an allowed publisher. The investigation also finds that one of the allowed signing profiles was compromised last week.\n\nThe company now requires three outcomes. Deployments signed by publishers that are not allowed must be rejected. Deployments signed with the compromised profile after the compromise must be rejected. No team can create a Lambda function without the approved code signing configuration.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use AWS Signer signing profiles and a Lambda code signing configuration with the untrusted artifact policy set to Enforce."
+          "text": "Keep the Warn policy and revoke the compromised signing profile version in AWS Signer. Create a CloudWatch alarm on the SignatureValidationErrors metric that notifies the security team."
         },
         {
           "id": "b",
-          "text": "Use S3 Object Lock on the deployment bucket."
+          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Add an SCP that denies lambda:CreateFunction unless lambda:CodeSigningConfigArn matches the approved configuration."
         },
         {
           "id": "c",
-          "text": "Use KMS to encrypt the deployment package."
+          "text": "Set the untrusted artifact policy to Enforce and remove the compromised profile from the allowed publishers. Add an AWS Config rule that reports functions without a code signing configuration."
         },
         {
           "id": "d",
-          "text": "Use an SCP that denies lambda:UpdateFunctionCode."
+          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Enable S3 Object Lock on the bucket that stores the deployment packages."
         }
       ],
       "correct": [
-        "a"
+        "b"
       ],
-      "explanation": "Con code signing, Lambda verifica la firma e integridad del paquete y, en modo Enforce, rechaza código no firmado o modificado.",
-      "reference": "https://docs.aws.amazon.com/signer/latest/developerguide/Welcome.html"
+      "explanation": "Con Warn, Lambda permite el despliegue aunque falle la validación de publisher no permitido, expiración o revocación: solo emite la métrica SignatureValidationErrors y un registro en CloudTrail. Con Enforce lo bloquea. Revocar la versión del signing profile en Signer invalida su uso, y Lambda la rechaza en Enforce. El requisito preventivo se cumple con la condition key lambda:CodeSigningConfigArn en lambda:CreateFunction: Lambda rechaza la llamada si el parámetro falta o no coincide.",
+      "why_wrong": {
+        "a": "Con Warn el despliegue se permite igual; la alarma solo avisa después. No impide crear funciones sin code signing configuration.",
+        "c": "La regla de Config es detectiva: reporta funciones sin configuración pero no impide crearlas.",
+        "d": "Object Lock no impide crear funciones sin code signing configuration, y el código también se puede subir como .zip directo en la llamada."
+      },
+      "reference": "https://docs.aws.amazon.com/lambda/latest/dg/config-codesigning-policies.html"
     },
     {
       "id": "DP-138",
