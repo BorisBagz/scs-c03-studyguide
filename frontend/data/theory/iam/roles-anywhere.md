@@ -49,6 +49,10 @@ Ejemplo (ilustrativo; verifica acciones y principal en la documentación del mod
 
 La página consultada no cubre: revocación mediante CRL, duración de sesión (por lo general se configura en el perfil; el valor típico es 1 hora y el máximo 12 horas, a confirmar) ni la lista de CA externas soportadas. Revísalos antes de afirmarlo como regla.
 
+## Credential helper como credential_process
+
+El **credential helper** de IAM Roles Anywhere se configura como **`credential_process`** en el perfil de AWS CLI/SDK. El SDK obtiene así credenciales temporales a partir del certificado X.509 (de una CA registrada como *trust anchor*) **sin cambiar el código** de la aplicación y sin claves de acceso estáticas.
+
 ## Patrones de examen
 
 1. **Eliminar claves de acceso de servidores on-premises** → Roles Anywhere con certificados de la PKI corporativa.
@@ -59,3 +63,4 @@ La página consultada no cubre: revocación mediante CRL, duración de sesión (
 ## Referencias
 
 - [¿Qué es IAM Roles Anywhere?](https://docs.aws.amazon.com/rolesanywhere/latest/userguide/introduction.html)
+

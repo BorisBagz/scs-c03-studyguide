@@ -68,6 +68,14 @@ CSV con todos los usuarios IAM **y el raíz** y el estado de sus credenciales.
 - **AWS Config / Security Hub:** reglas para MFA en usuarios IAM y en el raíz, claves antiguas o sin rotar.
 - **CloudTrail + EventBridge:** alertar de inicios de sesión raíz o sin MFA.
 
+## Políticas de contraseñas: quién las aplica
+
+- **Política de contraseñas de la cuenta de IAM:** solo afecta a los **usuarios IAM**.
+- **Federación (SAML/OIDC):** las contraseñas las gestiona el proveedor de identidad (por ejemplo, Active Directory); la política se aplica allí.
+- **Amazon Cognito:** el user pool tiene su **propia política de contraseñas** (longitud mínima y complejidad).
+
+Por eso "contraseñas débiles" en un entorno con federación y Cognito se corrige en cada directorio, no en la cuenta de IAM.
+
 ## Patrones de examen
 
 1. **Todos los usuarios deben usar MFA para cualquier acción** → política `Deny` con `NotAction` y `BoolIfExists` de MFA.
@@ -80,3 +88,4 @@ CSV con todos los usuarios IAM **y el raíz** y el estado de sus credenciales.
 
 - [MFA en IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/Using_ManagingMFA.html)
 - [Credential reports](https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-reports.html)
+- [Política de contraseñas de la cuenta de IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html)

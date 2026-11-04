@@ -64,6 +64,13 @@ La documentación recomienda estas claves **siempre que concedas acceso a un pri
 
 Los nombres de usuarios, grupos, roles y políticas pueden llevar una **ruta** (`/finanzas/`, `/dev/`). Sirven para **organizar** y para escribir políticas por ruta (por ejemplo, `Resource: arn:aws:iam::123456789012:role/dev/*`). No son un control de seguridad por sí mismas, pero permiten delegar con comodines.
 
+## Operadores de conjunto y claves de ruta de la organización
+
+- **`ForAnyValue`:** exige que la clave exista y que **algún** valor del contexto coincida. Si la clave no está, el resultado es falso.
+- **`ForAllValues`:** exige que **todos** los valores del contexto estén en la lista. Si la clave **no está en la solicitud, se evalúa como verdadero**. Por eso, en un *Allow* conviene combinarlo con una condición `Null` que exija que la clave exista.
+- **`aws:PrincipalOrgPaths`** es multivalor: contiene la ruta de Organizations de la cuenta del llamador. Un comodín al final de la ruta cubre la OU y todas las OUs anidadas, y como evalúa la ubicación **actual** de la cuenta, moverla de OU no exige cambiar la política.
+- **`aws:ResourceOrgPaths`** es el equivalente para la ruta de la cuenta **propietaria del recurso**.
+
 ## Patrones de examen
 
 1. **Cuentas de toda la organización acceden a un bucket** → `aws:PrincipalOrgID` en la bucket policy.
@@ -78,3 +85,4 @@ Los nombres de usuarios, grupos, roles y políticas pueden llevar una **ruta** (
 - [El problema del confused deputy](https://docs.aws.eu/IAM/latest/UserGuide/confused-deputy.html)
 - [`AssumeRole` (API de STS)](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
 - [Lógica de evaluación de políticas](https://docs.aws.amazon.com/IAM/latest/UserGuide/AccessPolicyLanguage_EvaluationLogic.html)
+- [Claves de contexto de un valor o multivalor](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-single-vs-multi-valued-context-keys.html)

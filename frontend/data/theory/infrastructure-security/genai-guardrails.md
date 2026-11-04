@@ -49,6 +49,10 @@ Salvaguardas configurables que evalúan el **prompt de entrada** y la **respuest
 - Datos en tránsito y en reposo cifrados (KMS); acceso privado con **VPC endpoints (PrivateLink)** a Bedrock.
 - Registro y auditoría: CloudTrail, registros de invocación, métricas en CloudWatch.
 
+## Exigir el guardrail con IAM
+
+La clave de condición **`bedrock:GuardrailIdentifier`** permite **negar** las llamadas de inferencia que no especifican el guardrail aprobado, de modo que cualquier código de un desarrollador tenga que usarlo.
+
 ## Patrones de examen
 
 1. **Impedir que el chatbot trate un tema (p. ej., asesoría legal)** → *denied topics*.
@@ -63,3 +67,4 @@ Salvaguardas configurables que evalúan el **prompt de entrada** y la **respuest
 - [Componentes de un guardrail](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-components.html)
 - [Detectar y filtrar contenido dañino con Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)
 - [Referencia de la API: WebACL (recursos asociables)](https://docs.aws.amazon.com/waf/latest/APIReference/API_WebACL.html)
+- [Permisos para exigir guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-permissions-id.html)

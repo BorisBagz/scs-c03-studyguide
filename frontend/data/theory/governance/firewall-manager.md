@@ -43,6 +43,15 @@ Cada política es de **un solo tipo**; para varios tipos se crean varias políti
 | **Security Hub** | Recibe los hallazgos de no conformidad |
 | **Organizations / RAM** | Alcance por organización; compartir reglas |
 
+## Políticas de auditoría de security groups
+
+Hay dos tipos de políticas de auditoría de security groups:
+
+- **Auditoría de uso:** detecta security groups sin usar o redundantes.
+- **Auditoría de contenido:** evalúa las **reglas** de los security groups frente a lo que permites o niegas (por ejemplo, rangos de puertos o CIDR no aprobados). Con **remediación automática**, Firewall Manager actualiza o elimina las reglas no conformes.
+
+Buena práctica: crear la política **sin remediación**, revisar su efecto y habilitar la remediación después.
+
 ## Patrones de examen
 
 1. **Aplicar las mismas reglas de WAF a todas las cuentas y a las nuevas** → Firewall Manager (WAF).
@@ -55,3 +64,4 @@ Cada política es de **un solo tipo**; para varios tipos se crean varias políti
 
 - [Políticas de Firewall Manager](https://docs.aws.amazon.com/waf/latest/developerguide/working-with-policies)
 - [Preguntas frecuentes de Firewall Manager](https://aws.amazon.com/firewall-manager/faqs)
+- [Políticas de auditoría de contenido de security groups](https://docs.aws.amazon.com/waf/latest/developerguide/security-group-policies-audit.html)

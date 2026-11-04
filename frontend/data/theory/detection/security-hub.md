@@ -42,6 +42,10 @@ Fuentes de señal que Security Hub ingiere: controles de **Security Hub CSPM** (
 
 > **Distinción importante.** Las *automation rules* **cambian el hallazgo** (severidad, estado, notas); EventBridge **dispara acciones sobre el entorno**. Si la pregunta pide "sin escribir código" o "ajustar severidad automáticamente", piensa en automation rules.
 
+## Custom actions
+
+Una **custom action** no hace nada por sí sola: al elegirla en un hallazgo, Security Hub genera un evento de tipo *Security Hub Findings - Custom Action* con el ARN de la acción. Una regla de **EventBridge** que filtra por ese ARN invoca el destino (por ejemplo, un ticket o una Lambda), que puede registrar el ID del ticket en el hallazgo.
+
 ## Patrones de examen
 
 1. **Vista única de seguridad de toda la organización** → administrador delegado de Security Hub + configuración central + región de agregación.
@@ -56,3 +60,4 @@ Fuentes de señal que Security Hub ingiere: controles de **Security Hub CSPM** (
 - [Introducción a AWS Security Hub](https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html)
 - [Guía de mejores prácticas de Security Hub CSPM](https://aws.github.io/aws-security-services-best-practices/guides/security-hub-cspm/)
 - [Preguntas frecuentes de Security Hub](https://aws.amazon.com/security-hub/faqs)
+- [Custom actions de Security Hub](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-cwe-custom-actions.html)

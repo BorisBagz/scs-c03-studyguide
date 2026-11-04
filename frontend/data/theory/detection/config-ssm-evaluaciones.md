@@ -57,6 +57,12 @@ aws ssm create-association \
 4. **Security Hub** agrega el resultado junto con los demás hallazgos.
 5. **State Manager** asegura que dentro de las instancias el agente y la configuración sigan como se definió.
 
+## Frecuencia de registro
+
+El registrador de Config puede usar registro **continuo** (un elemento de configuración por cada cambio) o **diario** (un elemento con el último estado de cada 24 horas). La frecuencia se puede **reemplazar por tipo de recurso**, de modo que un tipo muy cambiante use registro diario y el resto siga en continuo. Una regla periódica solo cambia cuándo se evalúa, no cuántos elementos se registran.
+
+> **Nota de verificación.** Detalle de conocimiento general del servicio; no se contrastó con la documentación oficial en esta revisión. Confírmalo antes de darlo por definitivo.
+
 ## Patrones de examen
 
 1. **"Aplicar el mismo conjunto de reglas de cumplimiento a todas las cuentas, incluidas las nuevas"** → organization conformance pack.

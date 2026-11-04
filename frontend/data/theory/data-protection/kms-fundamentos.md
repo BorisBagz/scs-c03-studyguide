@@ -72,6 +72,10 @@ Pares clave-valor **no secretos** que se vinculan criptográficamente al texto c
 - **EventBridge**: eventos de rotación, eliminación e importación caducada.
 - **Config / Security Hub** para controles sobre rotación y acceso.
 
+## Separación de funciones con la key policy
+
+La key policy es la que decide, y **puede no delegar en IAM**: si omites la declaración que otorga acceso a la cuenta, las políticas IAM de otros equipos (aunque tengan `kms:*`) no conceden nada sobre esa clave. Así se separan funciones: **administradores de la clave** con acciones administrativas (crear, deshabilitar, rotar, modificar la política) pero **sin acciones de uso**, y **usuarios de la clave** (por ejemplo, el rol de la aplicación) con `kms:Decrypt` y `kms:GenerateDataKey*` pero sin administración. La clave administrada por AWS no sirve para esto porque su política no se puede editar. Mantén siempre al menos un principal que pueda modificar la key policy, para no perder el control de la clave.
+
 ## Patrones de examen
 
 1. **Un servicio de otra cuenta debe descifrar objetos cifrados** → clave **customer managed** (las AWS managed no se comparten entre cuentas) + key policy e IAM.

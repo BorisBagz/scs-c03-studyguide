@@ -48,6 +48,11 @@ Permite conectar por **SSH** (y desde la consola) usando una **clave pública te
 - Alertar sobre sesiones a instancias críticas con EventBridge sobre eventos de CloudTrail.
 - Para políticas de lo que puede hacer un administrador dentro de la sesión, usar **documentos de sesión** personalizados y mínimo privilegio.
 
+## Servidores híbridos y Default Host Management Configuration
+
+- **Hybrid activation.** Para administrar servidores locales con Systems Manager (incluido Session Manager) se registran como *managed nodes* con una activación híbrida y el SSM Agent. Session Manager en nodos locales requiere el **nivel de instancias avanzadas**. Como el agente abre la conexión de salida, no hace falta ningún puerto de entrada ni SSH, y se puede limitar *quién* y *cuándo* con IAM (por ejemplo, `ssm:StartSession` con la condición `aws:CurrentTime`).
+- **Default Host Management Configuration (DHMC).** Si las instancias EC2 no aparecen como managed nodes porque su perfil de instancia no da permisos al SSM Agent, DHMC permite que Systems Manager las administre con un rol configurado **a nivel de cuenta**, sin tocar cada perfil. Requiere IMDSv2 y una versión reciente del SSM Agent.
+
 ## Patrones de examen
 
 1. **Eliminar bastiones y claves SSH** → Session Manager.
@@ -59,3 +64,4 @@ Permite conectar por **SSH** (y desde la consola) usando una **clave pública te
 ## Referencias
 
 - [`SendSSHPublicKey` (API de EC2 Instance Connect)](https://docs.aws.amazon.com/ec2-instance-connect/latest/APIReference/API_SendSSHPublicKey.html)
+- [Default Host Management Configuration](https://docs.aws.amazon.com/systems-manager/latest/userguide/fleet-manager-default-host-management-configuration.html)

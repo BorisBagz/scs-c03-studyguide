@@ -40,6 +40,12 @@ Por defecto la gestión se hace desde la cuenta de administración. Se puede **d
 
 Identity Center puede pasar **atributos de usuario como etiquetas de sesión** (ABAC) para que una sola política conceda permisos según atributos como departamento o proyecto (ver tema *ABAC y RBAC*).
 
+## Permission sets con políticas administradas por el cliente
+
+Un permission set puede referenciar **políticas administradas por AWS**, **políticas administradas por el cliente** y una política en línea. Para las administradas por el cliente, IAM Identity Center **solo guarda el nombre y la ruta**: no crea la política. Debe **existir con el mismo nombre y la misma ruta en cada cuenta** donde asignes el permission set; si falta en alguna, el aprovisionamiento falla en esa cuenta. La solución es crearla en las cuentas que fallan y reaprovisionar. Una política en línea evita el problema, pero deja de ser una política administrada por el cliente.
+
+> **Nota de verificación.** Detalle de conocimiento general del servicio; no se contrastó con la documentación oficial en esta revisión. Confírmalo antes de darlo por definitivo.
+
 ## Qué ver en el examen
 
 | Escenario | Respuesta |

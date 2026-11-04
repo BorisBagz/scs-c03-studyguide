@@ -76,6 +76,14 @@ Volver a un estado **conocido y bueno**:
 - **Recuperar la disponibilidad** con ARC (zonal shift, routing control) cuando la falla afecta zonas o regiones.
 - **Lecciones aprendidas:** actualiza playbooks, detección y controles.
 
+## Recuperar una base de datos Aurora
+
+- **Restauración a un punto en el tiempo (PITR):** siempre crea un **clúster nuevo**, con endpoints nuevos, por lo que hay que redirigir la aplicación. Depende de los backups automáticos y de su período de retención.
+- **Backtrack:** retrocede el clúster **en el lugar**, sin crear uno nuevo, pero solo en **Aurora MySQL** y únicamente si se habilitó al **crear, restaurar o clonar** el clúster; no se puede activar después en un clúster existente.
+- Un snapshot tomado **después** del incidente contiene los datos ya alterados.
+
+> **Nota de verificación.** Detalle de conocimiento general del servicio; no se contrastó con la documentación oficial en esta revisión. Confírmalo antes de darlo por definitivo.
+
 ## Patrones de examen
 
 1. **"Aislar una instancia comprometida sin perder evidencia"** → snapshot y memoria primero; luego security group de aislamiento sin salida; conservar la instancia apagada o aislada.

@@ -68,6 +68,10 @@ Ejemplo (documentación de S3): denegar todo si no es TLS.
 | **Re-cifrado hacia el destino** | Listener HTTPS → destino HTTPS (extremo a extremo hasta la aplicación) |
 | **Passthrough (NLB TCP/TLS)** | El balanceador no descifra; el destino termina TLS |
 
+## Certificados importados y avisos de expiración
+
+ACM **renueva automáticamente** los certificados que él emite (por ejemplo con validación DNS), pero **no renueva los importados**. Para estos, ACM emite eventos de **expiración próxima** hacia EventBridge y publica la métrica **`DaysToExpiry`** en CloudWatch, que puedes usar con SNS para avisar al equipo y reimportar el certificado renovado.
+
 ## Patrones de examen
 
 1. **Cumplir PCI/NIST exigiendo TLS 1.2+ y sin cifrados débiles** → política reciente en el listener (no `ELBSecurityPolicy-2016-08`).
@@ -82,3 +86,4 @@ Ejemplo (documentación de S3): denegar todo si no es TLS.
 - [Políticas de seguridad del Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html)
 - [Mejores prácticas de cifrado en S3](https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html)
 - [Renovación administrada de certificados en ACM](https://docs.aws.eu/acm/latest/userguide/managed-renewal.html)
+- [Eventos de ACM](https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html)

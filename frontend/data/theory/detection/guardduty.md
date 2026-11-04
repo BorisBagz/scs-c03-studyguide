@@ -108,6 +108,10 @@ La práctica recomendada es administrar GuardDuty con **AWS Organizations**:
 
 > **Cuidado.** Los hallazgos archivados **no cuentan como señales** para Extended Threat Detection. Una regla de supresión demasiado amplia (por ejemplo, todo EKS) puede ocultar los pasos de un ataque de varias etapas. Crea reglas solo para comportamiento benigno que ya confirmaste repetidamente.
 
+## Hallazgos AttackSequence
+
+Extended Threat Detection genera hallazgos de tipo **`AttackSequence`** (por ejemplo, `AttackSequence:IAM/CompromisedCredentials` o `AttackSequence:S3/CompromisedData`) al correlacionar señales de varias fuentes en una ventana de tiempo, con severidad crítica. No necesitas lógica de correlación propia.
+
 ## Patrones de examen
 
 1. **Detectar sin agentes y con poco esfuerzo** → GuardDuty (base).
@@ -127,3 +131,4 @@ La práctica recomendada es administrar GuardDuty con **AWS Organizations**:
 - [Procesar hallazgos con EventBridge](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html)
 - [Relación administrador-miembro](https://docs.aws.amazon.com/guardduty/latest/ug/administrator_member_relationships.html)
 - [Reglas de supresión](https://docs.aws.amazon.com/guardduty/latest/ug/findings_suppression-rule.html)
+- [Extended Threat Detection](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html)

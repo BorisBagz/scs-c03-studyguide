@@ -51,6 +51,29 @@ Política de bloqueo del vault que, una vez **completada**, **no se puede cambia
 - **Contenedores:** firma de imágenes con Notation (formato OCI).
 - También para **IoT/FreeRTOS** (actualizaciones de firmware).
 
+## Firma de código en Lambda: Warn frente a Enforce
+
+Una **code signing configuration** de Lambda define qué *signing profiles* de AWS Signer son publicadores permitidos y qué hace Lambda si la validación falla:
+
+| Acción ante fallo | Qué pasa |
+|---|---|
+| **Warn** | Lambda **permite** el despliegue aunque el publicador no esté permitido, la firma haya expirado o se haya revocado. Solo emite la métrica `SignatureValidationErrors` y deja un registro en CloudTrail. |
+| **Enforce** | Lambda **bloquea** el despliegue cuando la validación falla. |
+
+- **Revocar** una versión del signing profile en Signer invalida su uso, y Lambda la rechaza en modo Enforce.
+- Para que sea **preventivo** para los desarrolladores, usa la clave de condición **`lambda:CodeSigningConfigArn`** en `lambda:CreateFunction` (y en las acciones de actualización): Lambda rechaza la llamada si el parámetro falta o no coincide.
+
+> **En el examen.** "Detectar funciones sin firma válida" → Warn más métrica o alarma. "Impedir que se desplieguen" → Enforce más la condición `lambda:CodeSigningConfigArn`.
+
+## Replicación de S3 y eliminaciones
+
+Con la replicación de S3 (versionado obligatorio en origen y destino):
+
+- Una eliminación **sin ID de versión** crea un *delete marker* en el origen. Con la configuración de replicación más reciente (con `Filter`), los delete markers **no se replican** salvo que lo habilites en la regla.
+- Una eliminación **con ID de versión** borra esa versión de forma permanente en el origen y **nunca se replica**, justamente para proteger contra borrados malintencionados.
+
+> **Ojo.** Esto no es inmutabilidad: quien tenga permisos en el bucket de destino aún puede borrar. Para impedirlo se usa **Object Lock** en el destino y políticas restrictivas.
+
 ## Patrones de examen
 
 1. **Registros que no puedan alterarse durante 7 años por regulación** → S3 Object Lock en Compliance (versionado habilitado).
@@ -65,3 +88,5 @@ Política de bloqueo del vault que, una vez **completada**, **no se puede cambia
 - [AWS Backup Vault Lock](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)
 - [Vaults aislados lógicamente en AWS Backup](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)
 - [AWS Signer](https://docs.aws.amazon.com/signer/latest/developerguide/Welcome.html)
+- [Políticas IAM para code signing de Lambda](https://docs.aws.amazon.com/lambda/latest/dg/config-codesigning-policies.html)
+- [Qué se replica y qué no en S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html)

@@ -56,6 +56,10 @@ La página consultada no detalla: **políticas estáticas vs. basadas en plantil
 | **Cognito** | Autentica usuarios de la app (quién eres); Verified Permissions decide qué pueden hacer |
 | **Verified Access** | Acceso de usuarios a **aplicaciones** (red) con identidad y postura del dispositivo; usa políticas Cedar, pero resuelve otro problema |
 
+## Cómo se autoriza una solicitud
+
+La aplicación llama a **`IsAuthorized`** (o `IsAuthorizedWithToken` con un token de Cognito u otro IdP) enviando el principal, la acción y el recurso. Verified Permissions evalúa las políticas **Cedar** y devuelve *allow* o *deny*. Las políticas se cambian **sin desplegar la aplicación**, y las decisiones se pueden registrar en CloudTrail.
+
 ## Patrones de examen
 
 1. **Autorización centralizada y auditable en una SaaS multi-tenant** → Verified Permissions con policy store por tenant.
@@ -66,3 +70,4 @@ La página consultada no detalla: **políticas estáticas vs. basadas en plantil
 ## Referencias
 
 - [Conceptos de Amazon Verified Permissions y Cedar](https://docs.aws.amazon.com/verifiedpermissions/latest/userguide/terminology.html)
+- [Qué es Amazon Verified Permissions](https://docs.aws.amazon.com/verifiedpermissions/latest/userguide/what-is-avp.html)

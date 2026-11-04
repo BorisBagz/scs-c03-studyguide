@@ -67,6 +67,11 @@ Muestra cuándo se usaron servicios y acciones concedidos por las políticas de 
 4. **Probar:** Policy Simulator.
 5. **Desplegar y vigilar:** alertas con EventBridge/Security Hub.
 
+## Custom policy checks: qué hace cada uno
+
+- **`CheckAccessNotGranted`:** comprueba con razonamiento automatizado si una política concede alguna de las acciones indicadas, aunque estén expresadas con comodines; devuelve `FAIL` si las concede. Sirve como puerta en un pipeline.
+- **`CheckNoNewAccess`:** compara una política nueva con la anterior y falla si concede acceso adicional.
+
 ## Patrones de examen
 
 1. **Alertar cuando un bucket se haga público o se comparta con una cuenta externa** → Access Analyzer (acceso externo) + EventBridge.
@@ -80,3 +85,4 @@ Muestra cuándo se usaron servicios y acciones concedidos por las políticas de 
 
 - [Funciones de IAM Access Analyzer](https://aws.amazon.com/iam/access-analyzer/features/)
 - [Credential reports](https://docs.aws.amazon.com/IAM/latest/UserGuide/credential-reports.html)
+- [Validar políticas con Access Analyzer](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-checks-validating-policies.html)

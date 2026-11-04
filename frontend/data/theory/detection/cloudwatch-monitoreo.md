@@ -53,6 +53,20 @@ Las habilidades 1.1.1 a 1.1.4 piden **analizar qué hay que monitorear, diseñar
 
 > **Distinción útil.** Cross-account observability = **ver y consultar** datos centralmente. Para **almacenar** logs de seguridad de forma central e inmutable se usan además destinos como un bucket S3 en una cuenta de logging, suscripciones de CloudWatch Logs hacia un destino central o **Security Lake**.
 
+## Detección por costos
+
+Un aumento inesperado de la factura puede ser la primera señal de un compromiso (por ejemplo, instancias usadas para minería o phishing). Opciones:
+
+| Herramienta | Cómo detecta |
+|---|---|
+| **AWS Cost Anomaly Detection** | Aprende el patrón histórico de gasto y alerta por desviaciones inusuales, sin definir umbrales. Las suscripciones de alerta pueden publicar en **SNS** o enviar correo. |
+| **AWS Budgets** | Compara contra un monto o un pronóstico que tú defines. |
+| **Alarma de CloudWatch sobre `EstimatedCharges`** | Umbral estático sobre el total estimado. |
+
+> **En el examen.** "Gasto estacional, sin umbral fijo, menor esfuerzo" → Cost Anomaly Detection.
+
+> **Nota de verificación.** Detalle de conocimiento general del servicio; no se contrastó con la documentación oficial en esta revisión. Confírmalo antes de darlo por definitivo.
+
 ## Patrones de examen
 
 1. **"Alertar cuando alguien use la cuenta root"** → CloudTrail → CloudWatch Logs → metric filter → alarma → SNS (o regla de EventBridge).

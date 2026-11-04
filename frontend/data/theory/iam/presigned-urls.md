@@ -52,6 +52,10 @@ S3 comprueba la expiración al **iniciar** la solicitud: una descarga en curso p
 | Revocación | Revocar credenciales del firmante | Quitar la clave del key group |
 | Cuándo | Acceso puntual directo a S3 | Distribución de contenido privado a escala (ver tema *CloudFront*) |
 
+## Con qué permisos actúa
+
+Una URL prefirmada actúa con los permisos de **quien la firmó, en el momento de cada solicitud**. Si desactivas la access key que la firmó o le quitas el permiso al usuario o rol, la URL deja de funcionar, sin afectar a otros principales.
+
 ## Patrones de examen
 
 1. **App web permite subir archivos directo a S3 sin pasar por el servidor** → el backend genera presigned URL PUT de corta duración.
@@ -63,3 +67,4 @@ S3 comprueba la expiración al **iniciar** la solicitud: una descarga en curso p
 ## Referencias
 
 - [Descargar y subir objetos con presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
+

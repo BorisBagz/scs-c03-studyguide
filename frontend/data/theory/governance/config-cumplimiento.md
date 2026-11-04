@@ -39,6 +39,10 @@
 
 `s3-bucket-ssl-requests-only`, `s3-bucket-server-side-encryption-enabled`, `encrypted-volumes`, `rds-storage-encrypted`, `iam-customer-policy-blocked-kms-actions`, `iam-inline-policy-blocked-kms-actions`, `alb-http-to-https-redirection-check`, `required-tags`, `secretsmanager-rotation-enabled-check`.
 
+## Evaluación proactiva
+
+Además de evaluar recursos ya creados, AWS Config puede evaluar la configuración **antes de crear** el recurso con el **modo de evaluación proactivo**, con las reglas que lo admiten. Un pipeline de CI/CD llama a `StartResourceEvaluation`, consulta el resultado y bloquea el despliegue si no cumple.
+
 ## Patrones de examen
 
 1. **Saber quién cambió un SG y cuándo** → historial de Config + CloudTrail.
@@ -52,3 +56,4 @@
 
 - [Preguntas frecuentes de AWS Config](https://aws.amazon.com/config/faq/)
 - [Conformance packs (anuncio)](https://aws.amazon.com/about-aws/whats-new/2019/11/introducing-aws-config-conformance-packs)
+- [Componentes de evaluación de Config](https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_components.html)

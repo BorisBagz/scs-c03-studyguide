@@ -50,6 +50,13 @@ Config no bloquea cambios no conformes; para impedirlos hay que usar políticas 
 | **Deriva** | Se puede detectar deriva de las instancias de stack |
 | **Administrador delegado** | Se puede delegar StackSets a una cuenta miembro |
 
+## Proteger recursos de un stack
+
+- **Stack policy:** impide acciones de **actualización** concretas sobre recursos del stack. No impide eliminar el stack.
+- **Termination protection:** impide eliminar el stack.
+- **DeletionPolicy** (`Retain` o `Snapshot`): si el stack se elimina, conserva el recurso (por ejemplo, la base de datos) o un snapshot.
+- **Change sets:** muestran los cambios antes de ejecutarlos. **Drift detection** compara los recursos reales con la plantilla. **CloudFormation Guard** valida plantillas con reglas antes del despliegue.
+
 ## Patrones de examen
 
 1. **Verificar que ninguna plantilla permita buckets públicos antes del despliegue** → Guard en CI + Hook.
@@ -62,3 +69,4 @@ Config no bloquea cambios no conformes; para impedirlos hay que usar políticas 
 
 - [Qué es CloudFormation Guard](https://docs.aws.amazon.com/cfn-guard/latest/ug/what-is-guard.html)
 - [Mejores prácticas de CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html)
+- [Proteger recursos de un stack](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/protect-stack-resources.html)

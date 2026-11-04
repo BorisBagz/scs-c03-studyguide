@@ -46,6 +46,20 @@ Ejemplo (denegar subidas sin SSE-KMS):
 - **Replicación:** si el origen usa SSE-KMS, debes configurar la clave de destino y los permisos en la regla de replicación.
 - Si se **elimina o deshabilita la clave**, los objetos no se pueden descifrar.
 
+## Objetos existentes y propiedad de los objetos
+
+**Cifrar objetos que ya existen.** Cambiar el cifrado por defecto del bucket solo afecta a los objetos **nuevos**. Para los existentes, usa **S3 Batch Operations** con la operación **Copy**: copia cada objeto sobre sí mismo aplicando SSE-KMS, sin código y a gran escala.
+
+**Object Ownership y ACL.** Object Ownership decide quién es dueño de los objetos subidos y si las ACL siguen vigentes:
+
+| Ajuste | Comportamiento |
+|---|---|
+| **Bucket owner enforced** | Las ACL se desactivan; el dueño del bucket es dueño de todos los objetos y el acceso se gobierna con políticas. Es el recomendado y el predeterminado en buckets nuevos. |
+| **Bucket owner preferred** | Las ACL siguen activas; si quien sube incluye `bucket-owner-full-control`, el dueño del bucket pasa a ser el dueño del objeto. |
+| **Object writer** | Quien sube el objeto es su dueño (comportamiento heredado). |
+
+**ACL frente a bucket policy.** Una ACL solo concede cinco permisos fijos a cuentas o grupos predefinidos, sin condiciones y sin *deny*. Una bucket policy admite cualquier acción, condiciones (`aws:SourceVpce`, `aws:PrincipalOrgID`, TLS, cifrado, MFA) y deny explícito. Si necesitas condiciones, deny, organización o VPC endpoint, la respuesta es la bucket policy. Si un objeto subido desde otra cuenta no es accesible para el dueño del bucket, es un problema de Object Ownership.
+
 ## Patrones de examen
 
 1. **Todos los objetos deben cifrarse con una clave que la organización controla** → SSE-KMS con CMK + bucket policy que deniega lo demás.
@@ -57,3 +71,4 @@ Ejemplo (denegar subidas sin SSE-KMS):
 ## Referencias
 
 - [Mejores prácticas de cifrado en S3](https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html)
+- [Copiar objetos con S3 Batch Operations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html)
