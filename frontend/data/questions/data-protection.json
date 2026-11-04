@@ -3,742 +3,872 @@
   "questions": [
     {
       "id": "DP-101",
-      "type": "single",
+      "type": "scenario",
       "topic": "kms-fundamentos",
-      "question": "An IAM role has an identity-based policy that allows kms:Decrypt on a customer managed key in the same account. The key policy contains only the default statement for the key administrators and does not include the statement that enables IAM policies. Calls to Decrypt fail with AccessDenied.\n\nWhat should the security engineer do?",
+      "question": "An IAM role has an identity-based policy that allows kms:Decrypt on a customer managed key in the same account. Decrypt calls from the role fail with AccessDeniedException. The key policy contains a single statement that allows a key administrators role to perform kms:* and does not mention the account or the application role.\n\nThe security team wants permissions for this key to be managed with IAM policies from now on. Which change meets this requirement?",
       "options": [
         {
           "id": "a",
-          "text": "Add a statement to the key policy that allows the account principal (arn:aws:iam::<account-id>:root) so that IAM policies can grant access, or grant the role directly in the key policy."
+          "text": "Create a grant for the application role with the Decrypt operation, because identity policies cannot grant KMS permissions."
         },
         {
           "id": "b",
-          "text": "Create an SCP that allows kms:Decrypt for the role."
+          "text": "Attach the AWSKeyManagementServicePowerUser managed policy to the application role, because managed policies override key policies."
         },
         {
           "id": "c",
-          "text": "Attach the AWSKeyManagementServicePowerUser managed policy to the role."
+          "text": "Add a statement to the key policy that allows the account principal arn:aws:iam::<account-id>:root to perform kms:*, so that IAM policies can grant access to the key."
         },
         {
           "id": "d",
-          "text": "Enable automatic key rotation, which resets the key permissions."
+          "text": "Add the application role to the key policy statement for key administrators, so that it inherits the IAM policy permissions."
         }
       ],
       "correct": [
-        "a"
+        "c"
       ],
-      "explanation": "En KMS, la key policy es la fuente principal de permisos: las políticas IAM solo funcionan si la key policy lo habilita (statement para la cuenta). Sin ese statement, ninguna política IAM otorga acceso.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+      "explanation": "La key policy es la fuente principal de control de una clave KMS. Las identity policies solo tienen efecto si la key policy permite a la cuenta (el principal :root de la cuenta) usar IAM para delegar el acceso. Sin esa declaración, ninguna identity policy concede acceso a la clave.",
+      "why_wrong": {
+        "a": "Un grant funcionaría para este rol, pero no cumple el requisito de administrar los permisos con IAM.",
+        "b": "Ninguna política de IAM anula la key policy; sin delegación a la cuenta, IAM no concede acceso.",
+        "d": "Daría al rol de la aplicación permisos de administración de la clave, mucho más que Decrypt."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html"
     },
     {
       "id": "DP-102",
-      "type": "single",
+      "type": "scenario",
       "topic": "kms-fundamentos",
-      "question": "A customer managed key must be usable by any principal in the account only when the request comes through Amazon S3 in us-east-1, and never through direct calls to AWS KMS.\n\nWhich condition should the key policy use?",
+      "question": "A customer managed key must be usable by any principal in account 111111111111 only when the request comes through Amazon S3 in us-east-1 on that principal's behalf. Direct calls to KMS from the same principals, and requests through other services, must be denied.\n\nWhich key policy condition meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "aws:CalledVia with the value kms.amazonaws.com"
+          "text": "`\"StringEquals\": {\"aws:SourceService\": \"s3.amazonaws.com\", \"aws:PrincipalAccount\": \"111111111111\"}`"
         },
         {
           "id": "b",
-          "text": "aws:SourceVpce with the S3 gateway endpoint ID"
+          "text": "`\"StringEquals\": {\"kms:ViaService\": \"s3.us-east-1.amazonaws.com\", \"kms:CallerAccount\": \"111111111111\"}`"
         },
         {
           "id": "c",
-          "text": "kms:ViaService with the value s3.us-east-1.amazonaws.com"
+          "text": "`\"StringEquals\": {\"kms:EncryptionContext:aws:s3:arn\": \"*\", \"kms:CallerAccount\": \"111111111111\"}`"
         },
         {
           "id": "d",
-          "text": "kms:CallerAccount with the account ID"
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "kms:ViaService limita el uso de la clave a solicitudes que un servicio de AWS concreto hace en nombre del principal. kms:CallerAccount solo limita la cuenta.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
-    },
-    {
-      "id": "DP-103",
-      "type": "single",
-      "topic": "kms-fundamentos",
-      "question": "An application encrypts records with AWS KMS. The security team wants each Decrypt call to be bound to a specific tenant ID, so that ciphertext from one tenant cannot be decrypted in the context of another, and wants the tenant ID visible in CloudTrail.\n\nWhat should the application use?",
-      "options": [
-        {
-          "id": "a",
-          "text": "A separate AWS managed key for each tenant."
-        },
-        {
-          "id": "b",
-          "text": "A grant token for each tenant."
-        },
-        {
-          "id": "c",
-          "text": "The tenant ID as the key alias."
-        },
-        {
-          "id": "d",
-          "text": "An encryption context that includes the tenant ID, optionally enforced with the kms:EncryptionContext condition key."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "El encryption context son datos autenticados adicionales: el Decrypt debe incluir el mismo contexto, aparece en CloudTrail y puede exigirse en políticas. Las AWS managed keys no se crean por tenant.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
-    },
-    {
-      "id": "DP-104",
-      "type": "single",
-      "topic": "kms-fundamentos",
-      "question": "An application must encrypt files up to 2 GB with AWS KMS. Calls to the Encrypt API fail for these files.\n\nWhat should the developer do?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Increase the KMS request quota for Encrypt."
-        },
-        {
-          "id": "b",
-          "text": "Use an asymmetric KMS key, which supports larger payloads."
-        },
-        {
-          "id": "c",
-          "text": "Use envelope encryption: call GenerateDataKey, encrypt the file locally with the plaintext data key, and store the encrypted data key with the file."
-        },
-        {
-          "id": "d",
-          "text": "Split each file into 4 KB chunks and call Encrypt for each chunk."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "Encrypt acepta hasta 4 KB. Para datos grandes se usa envelope encryption con data keys (por ejemplo, con el AWS Encryption SDK). Dividir en 4 KB sería ineficiente y costoso.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/kms.html"
-    },
-    {
-      "id": "DP-105",
-      "type": "single",
-      "topic": "kms-fundamentos",
-      "question": "A security engineer scheduled a customer managed key for deletion with a 30-day waiting period. The engineer is worried that some application might still use the key.\n\nWhat should the engineer do to detect usage during the waiting period?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Use AWS Config to detect resources encrypted with the key."
-        },
-        {
-          "id": "b",
-          "text": "Reduce the waiting period to 7 days so that failures appear sooner."
-        },
-        {
-          "id": "c",
-          "text": "Create a CloudWatch alarm from a metric filter on CloudTrail events that detects requests failing because the key is pending deletion."
-        },
-        {
-          "id": "d",
-          "text": "Enable automatic key rotation to keep a backup of the key material."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "Una clave pendiente de eliminación no se puede usar, y las solicitudes fallidas quedan en CloudTrail. Una alarma permite cancelar la eliminación a tiempo. Alternativa más segura: deshabilitar la clave primero.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/kms.html"
-    },
-    {
-      "id": "DP-106",
-      "type": "single",
-      "topic": "kms-fundamentos",
-      "question": "A compliance standard requires rotating the key material of customer managed keys every 180 days, while continuing to decrypt data encrypted with previous key material without re-encrypting it.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Enable automatic key rotation on the symmetric customer managed keys with a rotation period of 180 days."
-        },
-        {
-          "id": "b",
-          "text": "Use AWS managed keys, which rotate every 180 days."
-        },
-        {
-          "id": "c",
-          "text": "Import new key material every 180 days into the same key."
-        },
-        {
-          "id": "d",
-          "text": "Create a new key every 180 days and update the alias, then re-encrypt all data."
-        }
-      ],
-      "correct": [
-        "a"
-      ],
-      "explanation": "La rotación automática admite periodos personalizados (90 a 2560 días) y conserva el material anterior para descifrar. Las AWS managed keys rotan cada año y no se configuran.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/kms.html"
-    },
-    {
-      "id": "DP-107",
-      "type": "single",
-      "topic": "llaves-importadas-multirregion",
-      "question": "Regulations require that the company generate key material in its own on-premises HSM, be able to make the key unusable immediately, and keep a copy of the key material outside AWS. The keys are used with S3 and EBS.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create a KMS key with an AWS_KMS origin and schedule it for deletion when needed."
-        },
-        {
-          "id": "b",
-          "text": "Use a multi-Region key and delete the replica when needed."
-        },
-        {
-          "id": "c",
-          "text": "Use an AWS CloudHSM cluster and export the keys to the on-premises HSM."
-        },
-        {
-          "id": "d",
-          "text": "Create a KMS key with an EXTERNAL origin, import the key material from the on-premises HSM, and delete the imported key material when needed."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Con material importado, la empresa genera la clave y puede borrar el material de inmediato (o fijarle expiración), conservando su copia. Programar la eliminación de una clave normal tiene un periodo de espera mínimo de 7 días.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
-    },
-    {
-      "id": "DP-108",
-      "type": "single",
-      "topic": "llaves-importadas-multirregion",
-      "question": "A company encrypts data client-side in us-east-1 and replicates the ciphertext to eu-west-1 with DynamoDB global tables. In a disaster, the application in eu-west-1 must decrypt the data without calling AWS KMS in us-east-1.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Copy the key material from us-east-1 to eu-west-1 with the ExportKey API."
-        },
-        {
-          "id": "b",
-          "text": "Use the AWS managed key aws/dynamodb in both Regions."
-        },
-        {
-          "id": "c",
-          "text": "Create a separate single-Region key in eu-west-1 with the same alias."
-        },
-        {
-          "id": "d",
-          "text": "Use a multi-Region KMS key with a replica in eu-west-1, which shares the same key ID and key material."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las claves multi-Region comparten material e ID, de modo que el ciphertext de una Región se descifra con la réplica en otra. Una clave distinta con el mismo alias tiene material diferente, y KMS no exporta material.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
-    },
-    {
-      "id": "DP-109",
-      "type": "single",
-      "topic": "kms-almacenes-llaves",
-      "question": "Regulations require that encryption keys be stored in single-tenant HSMs that the company controls exclusively, while still using KMS integration with AWS services such as EBS and S3.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create an AWS KMS custom key store backed by an AWS CloudHSM cluster, and create KMS keys in it."
-        },
-        {
-          "id": "b",
-          "text": "Use the default AWS KMS key store, which uses single-tenant HSMs."
-        },
-        {
-          "id": "c",
-          "text": "Use AWS CloudHSM directly and configure S3 to call the HSM."
-        },
-        {
-          "id": "d",
-          "text": "Use an external key store that points to AWS CloudHSM."
-        }
-      ],
-      "correct": [
-        "a"
-      ],
-      "explanation": "El CloudHSM key store mantiene el material en HSMs single-tenant que controlas, y los servicios siguen usando KMS. El almacén por defecto de KMS es multi-tenant.",
-      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html"
-    },
-    {
-      "id": "DP-110",
-      "type": "single",
-      "topic": "kms-almacenes-llaves",
-      "question": "A company must keep its encryption keys physically outside AWS, in its own key manager, with the ability to deny all decryption of its AWS data by disconnecting the external key manager.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "A CloudHSM key store in the company's VPC."
-        },
-        {
-          "id": "b",
-          "text": "An AWS KMS external key store (XKS) that connects to the company's external key manager through an XKS proxy."
-        },
-        {
-          "id": "c",
-          "text": "Imported key material from the company's key manager."
-        },
-        {
-          "id": "d",
-          "text": "Client-side encryption with keys stored in Secrets Manager."
+          "text": "`\"Bool\": {\"aws:ViaAWSService\": \"true\"}, \"StringEquals\": {\"aws:RequestedRegion\": \"us-east-1\"}`"
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Con XKS las operaciones criptográficas se hacen en el gestor externo; si se desconecta, las claves no pueden usarse. Con material importado, el material sí reside en KMS. (XKS implica mayor latencia y menor disponibilidad.)",
+      "explanation": "kms:ViaService limita el uso de la clave a solicitudes que un servicio de AWS hace en nombre del principal, identificado por su endpoint regional. kms:CallerAccount limita a los principales de la cuenta.",
+      "why_wrong": {
+        "a": "aws:SourceService se usa para principales de servicio, no para solicitudes que un servicio hace en nombre de un usuario.",
+        "c": "StringEquals con un asterisco busca el valor literal \"*\"; además no impide llamadas directas con ese contexto.",
+        "d": "Permitiría el uso a través de cualquier servicio de AWS en us-east-1, no solo S3."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/conditions-kms.html"
+    },
+    {
+      "id": "DP-103",
+      "type": "scenario",
+      "topic": "kms-fundamentos",
+      "question": "A multi-tenant application encrypts records with AWS KMS. Each Decrypt call must succeed only for the tenant whose record was encrypted, even if application code passes the wrong ciphertext. Auditors must be able to see in CloudTrail which tenant each Decrypt call was for. Tenant IDs are not sensitive.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Include the tenant ID in the encryption context when encrypting, provide the same context when decrypting, and enforce it with the kms:EncryptionContext:tenant condition key."
+        },
+        {
+          "id": "b",
+          "text": "Create a separate KMS key for each tenant and store the key ID next to each record."
+        },
+        {
+          "id": "c",
+          "text": "Store the tenant ID inside the plaintext record so that the application can verify it after decryption."
+        },
+        {
+          "id": "d",
+          "text": "Tag the KMS key with the tenant ID and use aws:ResourceTag conditions in the key policy."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "El encryption context se vincula criptográficamente al ciphertext: Decrypt falla si no se proporciona el mismo contexto. El contexto aparece en texto claro en CloudTrail, lo que da la auditoría por tenant, y una condición en la key policy puede exigirlo.",
+      "why_wrong": {
+        "b": "Escala mal con muchos tenants y no registra el tenant en cada llamada por sí solo.",
+        "c": "La verificación ocurre después de descifrar, cuando el dato ya se expuso.",
+        "d": "Las etiquetas describen la clave, no cada operación ni cada registro."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/encrypt_context.html"
+    },
+    {
+      "id": "DP-104",
+      "type": "scenario",
+      "topic": "kms-fundamentos",
+      "question": "An application must encrypt files of up to 2 GB with AWS KMS. Calls to the Encrypt API fail for these files with a validation error. The application must use a customer managed key, and the plaintext key used for each file must never be stored.\n\nWhat should the application do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Split each file into 4 KB chunks, call the Encrypt API with the customer managed key for each chunk, and store the chunks in order."
+        },
+        {
+          "id": "b",
+          "text": "Call GenerateDataKeyWithoutPlaintext and encrypt the file locally with the returned ciphertext key."
+        },
+        {
+          "id": "c",
+          "text": "Request a Service Quotas increase for the Encrypt API payload size to 2 GB for the customer managed key."
+        },
+        {
+          "id": "d",
+          "text": "Call GenerateDataKey, encrypt the file locally with the plaintext data key, discard the plaintext key, and store the encrypted data key with the file."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Encrypt acepta hasta 4 KB de datos. Para archivos grandes se usa envelope encryption: GenerateDataKey devuelve una data key en claro y cifrada; el archivo se cifra localmente, la copia en claro se descarta y la copia cifrada se guarda con el archivo.",
+      "why_wrong": {
+        "a": "Millones de llamadas por archivo son lentas, costosas y alcanzan las cuotas de KMS.",
+        "b": "La data key cifrada no sirve para cifrar; primero habría que descifrarla con KMS.",
+        "c": "El límite de 4 KB del payload de Encrypt no se puede aumentar."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html"
+    },
+    {
+      "id": "DP-105",
+      "type": "scenario",
+      "topic": "kms-fundamentos",
+      "question": "A security engineer scheduled a customer managed key for deletion with a 30-day waiting period because the key appeared to be unused. Some data encrypted with the key may still be needed. The engineer must learn as soon as possible whether any principal tries to use the key during the waiting period, so that deletion can be cancelled.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Cancel the deletion and disable the key instead, because disabled keys report usage attempts through AWS Health events."
+        },
+        {
+          "id": "b",
+          "text": "Enable automatic key rotation on the key, because rotation events in CloudTrail show which principals still use the key."
+        },
+        {
+          "id": "c",
+          "text": "Create a CloudWatch alarm from a metric filter on CloudTrail events that detects KMS requests that fail because the key is pending deletion."
+        },
+        {
+          "id": "d",
+          "text": "Reschedule the deletion with a 7-day waiting period so that applications that still use the key fail sooner and are identified faster."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Durante el período de espera la clave no se puede usar y los intentos fallan; CloudTrail registra esas solicitudes. Una metric filter con alarma avisa en minutos, y la eliminación se puede cancelar antes de que termine el período.",
+      "why_wrong": {
+        "a": "AWS Health no informa intentos de uso de claves deshabilitadas.",
+        "b": "No se puede habilitar la rotación en una clave pendiente de eliminación, y la rotación no informa quién la usa.",
+        "d": "Acortar el plazo aumenta el riesgo de perder datos necesarios."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys-creating-cloudwatch-alarm.html"
+    },
+    {
+      "id": "DP-106",
+      "type": "scenario",
+      "topic": "kms-fundamentos",
+      "question": "A compliance standard requires rotating the key material of symmetric customer managed keys every 180 days. Data encrypted under previous key material must remain decryptable without re-encrypting it, and applications must not change the key ID or alias they use.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a new key every 180 days and update the alias to point to the new key."
+        },
+        {
+          "id": "b",
+          "text": "Enable automatic key rotation on the keys with a rotation period of 180 days."
+        },
+        {
+          "id": "c",
+          "text": "Delete and re-import the key material every 180 days."
+        },
+        {
+          "id": "d",
+          "text": "Use a multi-Region key and create a new replica every 180 days."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "La rotación automática de KMS permite configurar el período (entre 90 y 2560 días). La clave conserva su ID y ARN, y KMS guarda el material anterior para descifrar los datos previos sin volver a cifrarlos.",
+      "why_wrong": {
+        "a": "Funciona con el alias, pero las aplicaciones que usan el key ID se rompen, y es un proceso manual.",
+        "c": "Solo aplica a claves con material importado, y reimportar exige el mismo material.",
+        "d": "Las réplicas comparten el mismo material, así que no lo rotan."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html"
+    },
+    {
+      "id": "DP-107",
+      "type": "scenario",
+      "topic": "llaves-importadas-multirregion",
+      "question": "Regulations require that the company generate key material in its own on-premises HSM and be able to make the key unusable in AWS immediately, without waiting for a deletion period. If the restriction is lifted later, the company must be able to decrypt the existing data again.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a KMS key with an EXTERNAL origin, import the key material from the on-premises HSM, and delete the imported key material when needed. Re-import the same material to restore access."
+        },
+        {
+          "id": "b",
+          "text": "Create a KMS key with an AWS_KMS origin and schedule it for deletion with a 7-day waiting period when needed."
+        },
+        {
+          "id": "c",
+          "text": "Create a KMS key in a CloudHSM custom key store, and delete the CloudHSM cluster when needed."
+        },
+        {
+          "id": "d",
+          "text": "Create a KMS key with an AWS_KMS origin and disable it when needed, because disabled keys cannot be re-enabled."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Con material importado, la empresa genera el material fuera de AWS y puede eliminarlo de KMS de inmediato, lo que deja la clave inutilizable al instante. Para recuperar el acceso se vuelve a importar el mismo material, con el que se descifran los datos existentes.",
+      "why_wrong": {
+        "b": "El material se genera en AWS, no en el HSM de la empresa, y una clave eliminada no se puede recuperar.",
+        "c": "El material se genera en CloudHSM, no en el HSM local, y eliminar el clúster no es reversible sin copias.",
+        "d": "El material no se genera en el HSM de la empresa, y las claves deshabilitadas sí se pueden volver a habilitar."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/importing-keys.html"
+    },
+    {
+      "id": "DP-108",
+      "type": "scenario",
+      "topic": "llaves-importadas-multirregion",
+      "question": "A company encrypts data client-side in us-east-1 with a KMS key and replicates the ciphertext to eu-west-1 with DynamoDB global tables. During a Regional failover, the application in eu-west-1 must decrypt the data locally without calling us-east-1. Only the eu-west-1 application role may decrypt in eu-west-1.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a new single-Region key in eu-west-1 and re-encrypt all data with it during the failover."
+        },
+        {
+          "id": "b",
+          "text": "Use a single-Region key in us-east-1 and grant the eu-west-1 application role kms:Decrypt through a cross-Region grant."
+        },
+        {
+          "id": "c",
+          "text": "Use a multi-Region primary key and a replica, because the replica inherits the primary key's key policy automatically."
+        },
+        {
+          "id": "d",
+          "text": "Use a multi-Region primary key in us-east-1 and a replica in eu-west-1, and set the replica's key policy to allow only the eu-west-1 application role."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Las claves multi-Region comparten el material y el key ID, así que la réplica descifra localmente lo cifrado con la primaria. Cada réplica tiene su propia key policy, que se administra por separado.",
+      "why_wrong": {
+        "a": "Reprocesar todos los datos durante el failover es lento y requiere us-east-1 para descifrar.",
+        "b": "Las claves de una sola Región solo se usan en su Región, y no existen grants entre Regiones.",
+        "c": "Las réplicas no heredan la key policy de la primaria; cada una tiene la suya."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html"
+    },
+    {
+      "id": "DP-109",
+      "type": "scenario",
+      "topic": "kms-almacenes-llaves",
+      "question": "Regulations require that encryption keys reside in single-tenant HSMs that the company controls exclusively. The company still wants to use KMS integrations with Amazon S3, Amazon EBS, and Amazon RDS without changing applications, and the keys must stay inside AWS.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create KMS keys with an EXTERNAL origin and import key material generated in CloudHSM."
+        },
+        {
+          "id": "b",
+          "text": "Use CloudHSM directly from the applications through the PKCS #11 library."
+        },
+        {
+          "id": "c",
+          "text": "Create an AWS KMS custom key store backed by an AWS CloudHSM cluster, and create KMS keys in it."
+        },
+        {
+          "id": "d",
+          "text": "Create an AWS KMS external key store backed by an on-premises HSM."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Un custom key store de CloudHSM guarda el material de las claves KMS en un clúster de CloudHSM de un solo inquilino que controla la empresa, y las claves se usan con las integraciones normales de KMS.",
+      "why_wrong": {
+        "a": "El material importado se almacena en los HSM multiinquilino de KMS, no en el clúster de la empresa.",
+        "b": "Las integraciones de S3, EBS y RDS usan KMS, no CloudHSM directo, y habría que cambiar las aplicaciones.",
+        "d": "Un external key store mantiene las claves fuera de AWS, pero el requisito es que estén dentro de AWS."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/keystore-cloudhsm.html"
+    },
+    {
+      "id": "DP-110",
+      "type": "scenario",
+      "topic": "kms-almacenes-llaves",
+      "question": "A company must keep its encryption keys physically outside AWS in its own key manager and be able to deny all decryption of data in AWS services instantly by disconnecting its key manager. The company wants to keep using KMS integrations with AWS services.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "An AWS KMS custom key store backed by AWS CloudHSM in a VPC that the company controls."
+        },
+        {
+          "id": "b",
+          "text": "An AWS KMS external key store that connects to the company's external key manager through an XKS proxy."
+        },
+        {
+          "id": "c",
+          "text": "KMS keys with imported key material that expires after 1 hour, re-imported every hour from the company's key manager."
+        },
+        {
+          "id": "d",
+          "text": "Client-side encryption in each application with data keys stored as secrets in AWS Secrets Manager."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Con un external key store, el material de la clave nunca sale del gestor externo de la empresa: cada operación criptográfica la realiza ese gestor a través del proxy XKS. Si la empresa desconecta el gestor, las operaciones fallan.",
+      "why_wrong": {
+        "a": "CloudHSM está dentro de AWS, no fuera.",
+        "c": "El material importado se guarda en KMS dentro de AWS mientras no expire.",
+        "d": "Las claves quedan dentro de AWS y no se integran con los servicios de AWS."
+      },
       "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/keystore-external.html"
     },
     {
       "id": "DP-111",
-      "type": "single",
+      "type": "multiple",
       "topic": "kms-almacenes-llaves",
-      "question": "Which statement about AWS CloudHSM is correct?",
+      "question": "A company is evaluating AWS CloudHSM for a custom application that needs PKCS #11 operations. The security team must document the shared responsibility for the cluster.\n\nWhich statements are correct? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "The customer manages HSM users and keys, and AWS cannot access or recover the keys if the customer loses the credentials."
+          "text": "The customer manages HSM users and keys, and AWS cannot recover the keys if the customer loses the crypto officer credentials."
         },
         {
           "id": "b",
-          "text": "CloudHSM keys rotate automatically every year."
+          "text": "For high availability, the customer must create HSMs in more than one Availability Zone in the cluster."
         },
         {
           "id": "c",
-          "text": "CloudHSM is multi-tenant, and keys are isolated by IAM policies."
+          "text": "AWS can log in to the HSMs with a service account to rotate and back up keys on the customer's behalf."
         },
         {
           "id": "d",
-          "text": "AWS manages the crypto users and can recover lost keys."
+          "text": "CloudHSM integrates directly with Amazon S3 server-side encryption, without a KMS custom key store."
+        },
+        {
+          "id": "e",
+          "text": "CloudHSM clusters are multi-tenant, and each customer's keys are separated by IAM policies on the cluster."
         }
       ],
       "correct": [
-        "a"
+        "a",
+        "b"
       ],
-      "explanation": "En CloudHSM el cliente controla los usuarios y las claves en HSMs dedicados; AWS gestiona el hardware pero no tiene acceso a las claves.",
+      "explanation": "En CloudHSM el cliente controla los usuarios y las claves del HSM; AWS no tiene acceso a ellas ni puede recuperarlas. AWS administra el hardware, pero la disponibilidad depende de que el cliente cree HSMs en varias zonas.",
+      "why_wrong": {
+        "c": "AWS no tiene credenciales para entrar en los HSM del cliente.",
+        "d": "Los servicios de AWS usan CloudHSM a través de un custom key store de KMS.",
+        "e": "Los HSM de CloudHSM son de un solo inquilino."
+      },
       "reference": "https://docs.aws.amazon.com/cloudhsm/latest/userguide/introduction.html"
     },
     {
       "id": "DP-112",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-s3",
-      "question": "A bucket uses SSE-KMS with a customer managed key. KMS costs have increased significantly, and some applications are being throttled because of the high volume of KMS requests from S3.\n\nWhat should the security engineer do?",
+      "question": "A bucket uses SSE-KMS with a customer managed key, and KMS request costs are high. The key policy contains a condition that allows decryption only when kms:EncryptionContext:aws:s3:arn matches arn:aws:s3:::finance-data/reports/*. After a security engineer enables S3 Bucket Keys on the bucket, all reads of new objects fail with AccessDenied.\n\nWhat should the security engineer change?",
       "options": [
         {
           "id": "a",
-          "text": "Use DSSE-KMS, which uses fewer KMS calls."
+          "text": "Change the condition to match the bucket ARN arn:aws:s3:::finance-data, because Bucket Keys use the bucket ARN as the encryption context."
         },
         {
           "id": "b",
-          "text": "Request a quota increase and disable CloudTrail data events."
+          "text": "Disable S3 Bucket Keys, because Bucket Keys are incompatible with customer managed keys."
         },
         {
           "id": "c",
-          "text": "Change the encryption to SSE-C."
+          "text": "Add kms:GenerateDataKey to the readers' identity policies, because Bucket Keys require it for reads."
         },
         {
           "id": "d",
-          "text": "Enable S3 Bucket Keys for SSE-KMS on the bucket."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las S3 Bucket Keys generan una clave a nivel de bucket que reduce las llamadas a KMS y su costo. DSSE-KMS aplica dos capas de cifrado y no reduce llamadas.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
-    },
-    {
-      "id": "DP-113",
-      "type": "single",
-      "topic": "cifrado-s3",
-      "question": "A company must ensure that every object uploaded to a bucket is encrypted with a specific customer managed key (not the AWS managed key or SSE-S3), even if a client specifies different encryption headers.\n\nWhich bucket policy statement meets this requirement?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Deny s3:PutObject when s3:x-amz-server-side-encryption-aws-kms-key-id does not equal the ARN of the approved key."
-        },
-        {
-          "id": "b",
-          "text": "Deny s3:PutObject when aws:SecureTransport is false."
-        },
-        {
-          "id": "c",
-          "text": "Allow s3:PutObject only when s3:x-amz-server-side-encryption equals AES256."
-        },
-        {
-          "id": "d",
-          "text": "Deny s3:PutObject when the s3:x-amz-acl header is present."
+          "text": "Re-encrypt the new objects with SSE-S3 so that the key policy no longer applies."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "La condición sobre la key ID impide usar otra clave aunque el cliente la indique. AES256 corresponde a SSE-S3, y SecureTransport controla el cifrado en tránsito.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
+      "explanation": "Con S3 Bucket Keys, S3 usa una clave a nivel de bucket y el encryption context de las llamadas a KMS es el ARN del bucket, no el del objeto. Las condiciones de la key policy basadas en el ARN del objeto dejan de coincidir.",
+      "why_wrong": {
+        "b": "Bucket Keys funciona con customer managed keys; el problema es la condición.",
+        "c": "El error viene de la condición de la key policy, no de una acción faltante.",
+        "d": "Cambia el cifrado elegido por la empresa en lugar de ajustar la política."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucket-key.html"
     },
     {
-      "id": "DP-114",
-      "type": "single",
+      "id": "DP-113",
+      "type": "scenario",
       "topic": "cifrado-s3",
-      "question": "A bucket has 500 million objects encrypted with SSE-S3. The company changed the bucket's default encryption to SSE-KMS and must ensure that all existing objects are also encrypted with the new key.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+      "question": "Every object uploaded to a bucket must be encrypted with one specific customer managed key. Many applications upload objects without any encryption headers and rely on the bucket's default encryption, which is set to SSE-KMS with the approved key. Uploads that explicitly request SSE-S3, SSE-KMS without a key ID, or a different KMS key must be denied.\n\nWhich bucket policy meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Nothing; changing default encryption re-encrypts existing objects automatically."
+          "text": "One Deny statement for s3:PutObject with StringNotEquals on s3:x-amz-server-side-encryption-aws-kms-key-id set to the approved key ARN."
         },
         {
           "id": "b",
-          "text": "Enable S3 Versioning, which creates encrypted versions automatically."
+          "text": "No bucket policy is needed, because the bucket's default encryption overrides any encryption headers that clients send."
         },
         {
           "id": "c",
-          "text": "Use S3 Batch Operations with a copy operation that re-encrypts the objects in place with the KMS key."
+          "text": "One Deny statement for s3:PutObject that combines StringNotEqualsIfExists on s3:x-amz-server-side-encryption (aws:kms) and on s3:x-amz-server-side-encryption-aws-kms-key-id (the approved key ARN) in the same condition block."
         },
         {
           "id": "d",
-          "text": "Download all objects and upload them again with a script."
+          "text": "Two Deny statements for s3:PutObject: one with StringNotEqualsIfExists on s3:x-amz-server-side-encryption set to aws:kms, and one with StringEquals on s3:x-amz-server-side-encryption set to aws:kms combined with StringNotEquals on s3:x-amz-server-side-encryption-aws-kms-key-id set to the approved key ARN."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Las condition keys de cifrado reflejan los encabezados de la solicitud, no la configuración por defecto. El primer Deny bloquea a quien pide un cifrado distinto de SSE-KMS y, por IfExists, deja pasar las cargas sin encabezados. El segundo se aplica solo cuando se pide SSE-KMS, y niega si el key ID falta o no es el aprobado. Las cargas sin encabezados reciben el cifrado por defecto con la clave aprobada.",
+      "why_wrong": {
+        "a": "Sin IfExists, la condición es verdadera cuando falta el encabezado, así que se niegan las cargas que confían en el cifrado por defecto.",
+        "b": "Los encabezados explícitos del cliente tienen precedencia sobre el cifrado por defecto.",
+        "c": "Dentro de un bloque las condiciones se combinan con AND: una carga con aws:kms y otra clave cumple solo una de ellas y no se niega."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/specifying-kms-encryption.html"
+    },
+    {
+      "id": "DP-114",
+      "type": "scenario",
+      "topic": "cifrado-s3",
+      "question": "A bucket has 500 million objects encrypted with SSE-S3. The company changed the bucket's default encryption to SSE-KMS with a customer managed key, but existing objects are still encrypted with SSE-S3. All existing objects must be re-encrypted with the KMS key, keeping their keys (names) and metadata, without writing custom code.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Wait for the objects to be re-encrypted automatically, because default encryption applies to existing objects within 24 hours."
+        },
+        {
+          "id": "b",
+          "text": "Enable S3 Replication to the same bucket with the KMS key as the replica encryption key."
+        },
+        {
+          "id": "c",
+          "text": "Use S3 Batch Operations with a Copy operation that copies each object onto itself with SSE-KMS and the customer managed key."
+        },
+        {
+          "id": "d",
+          "text": "Run a Lambda function for each object that downloads and uploads it with the new encryption setting."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "La encriptación por defecto solo aplica a objetos nuevos. Batch Operations copia los objetos existentes con el nuevo cifrado a gran escala.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
+      "explanation": "Cambiar el cifrado por defecto solo afecta a los objetos nuevos. S3 Batch Operations con la operación Copy copia cada objeto sobre sí mismo aplicando SSE-KMS, sin código, para cientos de millones de objetos.",
+      "why_wrong": {
+        "a": "El cifrado por defecto no se aplica de forma retroactiva.",
+        "b": "La replicación no reescribe objetos en el mismo bucket.",
+        "d": "Es código propio para 500 millones de objetos."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-copy-object.html"
     },
     {
       "id": "DP-115",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-s3",
-      "question": "A regulation requires two independent layers of server-side encryption for certain objects stored in S3.\n\nWhich option meets this requirement with the LEAST operational overhead?",
+      "question": "A regulation requires two independent layers of server-side encryption, each with its own data key, for certain objects stored in S3. The company wants the keys managed in AWS KMS, cannot change the upload applications beyond setting request headers, and does not want to manage client-side encryption libraries.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use SSE-S3 and enable S3 Versioning."
+          "text": "Use SSE-KMS with S3 Bucket Keys, which adds a second, bucket-level layer of server-side encryption with a separate data key."
         },
         {
           "id": "b",
-          "text": "Use SSE-KMS with S3 Bucket Keys."
+          "text": "Use dual-layer server-side encryption with AWS KMS keys (DSSE-KMS)."
         },
         {
           "id": "c",
-          "text": "Use SSE-C with two keys."
+          "text": "Configure SSE-S3 as the bucket default encryption and request SSE-KMS on each upload so that both layers apply."
         },
         {
           "id": "d",
-          "text": "Use dual-layer server-side encryption with AWS KMS keys (DSSE-KMS)."
+          "text": "Use SSE-KMS for the objects, and encrypt the EBS volumes of the applications that upload the objects with a second key."
         }
       ],
       "correct": [
-        "d"
+        "b"
       ],
-      "explanation": "DSSE-KMS aplica dos capas independientes de cifrado del lado del servidor. SSE-C solo usa una clave por solicitud.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
+      "explanation": "DSSE-KMS aplica dos capas independientes de cifrado AES-256 a cada objeto en el servidor, con claves administradas por KMS.",
+      "why_wrong": {
+        "a": "Bucket Keys reduce llamadas a KMS; no agregan una segunda capa de cifrado.",
+        "c": "Un objeto solo tiene un tipo de cifrado del lado del servidor.",
+        "d": "El cifrado de EBS no protege los objetos en S3."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingDSSEncryption.html"
     },
     {
       "id": "DP-116",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-ebs-rds-servicios",
-      "question": "A company has an unencrypted Amazon RDS for MySQL DB instance in production. A new policy requires encryption at rest.\n\nWhat should the security engineer do?",
+      "question": "A company has an unencrypted Amazon RDS for MySQL DB instance in production. A new policy requires encryption at rest with a customer managed key. The company can accept a short maintenance window for the cutover but must not lose any data.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Create an encrypted read replica from the unencrypted instance and promote it."
+          "text": "Create a snapshot, copy it with encryption using the customer managed key, restore a new DB instance from the encrypted copy, and cut over after replicating any changes made since the snapshot."
         },
         {
           "id": "b",
-          "text": "Create a snapshot, copy it with encryption enabled using a KMS key, and restore a new encrypted DB instance from the copy, then switch the application."
+          "text": "Modify the DB instance and enable encryption with the customer managed key."
         },
         {
           "id": "c",
-          "text": "Enable EBS encryption by default in the Region."
+          "text": "Enable EBS encryption by default in the Region so that the DB instance storage is encrypted at the next restart."
         },
         {
           "id": "d",
-          "text": "Modify the DB instance and enable encryption."
+          "text": "Create an encrypted read replica of the unencrypted DB instance and promote it."
         }
       ],
       "correct": [
-        "b"
+        "a"
       ],
-      "explanation": "El cifrado de RDS se define al crear la instancia; para cifrar una existente se copia un snapshot con cifrado y se restaura. No se pueden crear réplicas cifradas de una instancia sin cifrar.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/welcome.html"
+      "explanation": "Una instancia de RDS sin cifrar no se puede cifrar en el lugar. Se copia un snapshot con cifrado, se restaura una instancia nueva y, para no perder los cambios posteriores al snapshot, se sincronizan (por ejemplo con replicación) antes del cambio.",
+      "why_wrong": {
+        "b": "RDS no permite habilitar el cifrado en una instancia existente sin cifrar.",
+        "c": "El cifrado por defecto de EBS no aplica al almacenamiento de RDS.",
+        "d": "No se puede crear una réplica cifrada de una instancia sin cifrar."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html"
     },
     {
       "id": "DP-117",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-ebs-rds-servicios",
-      "question": "The security team must ensure that every new EBS volume and snapshot copy in the account is encrypted, even if a developer forgets to request encryption.\n\nWhat should the security engineer do?",
+      "question": "The security team must ensure that every new EBS volume in an account is encrypted, even if a developer launches an instance without requesting encryption. Workloads run in us-east-1 and eu-west-1. Existing unencrypted volumes are being migrated separately.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use a bucket policy that requires encryption for EBS."
+          "text": "Enable EBS encryption by default once in us-east-1, because the setting applies to all Regions."
         },
         {
           "id": "b",
-          "text": "Enable EBS encryption by default in every Region used, optionally with a customer managed key as the default."
+          "text": "Add an SCP that denies ec2:CreateVolume, because instance launches do not create volumes."
         },
         {
           "id": "c",
-          "text": "Create an AWS Config rule that deletes unencrypted volumes."
+          "text": "Create an AWS Config rule that encrypts noncompliant volumes automatically."
         },
         {
           "id": "d",
-          "text": "Attach an SCP that denies ec2:CreateSnapshot."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "El cifrado por defecto de EBS es una configuración por Región que cifra automáticamente los volúmenes nuevos. (Puede reforzarse con políticas declarativas o SCP con ec2:Encrypted.)",
-      "reference": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
-    },
-    {
-      "id": "DP-118",
-      "type": "single",
-      "topic": "cifrado-ebs-rds-servicios",
-      "question": "A company must copy encrypted RDS snapshots from us-east-1 to us-west-2 for disaster recovery.\n\nWhich requirement applies to the copy?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The same single-Region key ARN must be used in both Regions."
-        },
-        {
-          "id": "b",
-          "text": "A KMS key in the destination Region (us-west-2) must be specified, because KMS keys are Regional (unless a multi-Region key is used)."
-        },
-        {
-          "id": "c",
-          "text": "The snapshot must be decrypted before the copy."
-        },
-        {
-          "id": "d",
-          "text": "Encrypted snapshots cannot be copied between Regions."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "Las KMS keys son regionales: la copia en otra Región se cifra con una clave de esa Región.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/welcome.html"
-    },
-    {
-      "id": "DP-119",
-      "type": "single",
-      "topic": "cifrado-entre-recursos",
-      "question": "A company must ensure that all traffic between EC2 instances within its VPCs is encrypted in transit, without modifying applications, and must be able to identify any resources whose traffic cannot be encrypted.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Deploy Network Firewall with TLS inspection between all instances."
-        },
-        {
-          "id": "b",
-          "text": "Use Nitro-based instance types that support automatic in-transit encryption and enable VPC Encryption Controls in monitor mode, then enforce mode."
-        },
-        {
-          "id": "c",
-          "text": "Use security groups that allow only port 443."
-        },
-        {
-          "id": "d",
-          "text": "Enable EBS encryption by default."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "Los tipos Nitro compatibles cifran el tráfico entre instancias automáticamente. VPC Encryption Controls (2025) permite auditar (monitor) y exigir (enforce) cifrado en tránsito en la VPC.",
-      "reference": "https://aws.amazon.com/blogs/aws/introducing-vpc-encryption-controls-enforce-encryption-in-transit-within-and-across-vpcs-in-a-region/"
-    },
-    {
-      "id": "DP-120",
-      "type": "single",
-      "topic": "tls-elb-acm",
-      "question": "An Application Load Balancer must accept only TLS 1.2 and TLS 1.3 connections with strong ciphers, and the traffic between the ALB and the targets must also be encrypted.\n\nWhich configuration meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Use an HTTP listener and enable encryption on the target group."
-        },
-        {
-          "id": "b",
-          "text": "Use the ELBSecurityPolicy-2016-08 policy and HTTP targets."
-        },
-        {
-          "id": "c",
-          "text": "Use a TCP listener on port 443 and enable TLS on the security group."
-        },
-        {
-          "id": "d",
-          "text": "Use an HTTPS listener with a TLS 1.3 security policy that supports TLS 1.2 (for example, ELBSecurityPolicy-TLS13-1-2-2021-06) and configure the target group with the HTTPS protocol."
+          "text": "Enable EBS encryption by default in us-east-1 and in eu-west-1."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "La security policy del listener define protocolos y cifrados permitidos; un target group HTTPS cifra el tramo ALB-destino.",
+      "explanation": "La encriptación por defecto de EBS es una configuración por Región, y desde que se habilita, todos los volúmenes nuevos y las copias de snapshots de esa Región se cifran aunque no se pida.",
+      "why_wrong": {
+        "a": "La configuración es regional; eu-west-1 quedaría sin cubrir.",
+        "b": "Los lanzamientos de instancias sí crean volúmenes, y negar la creación rompe los lanzamientos.",
+        "c": "Es correctivo después del hecho y un volumen no se puede cifrar en el lugar."
+      },
+      "reference": "https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html"
+    },
+    {
+      "id": "DP-118",
+      "type": "scenario",
+      "topic": "cifrado-ebs-rds-servicios",
+      "question": "A company must copy encrypted RDS snapshots from us-east-1 to us-west-2 for disaster recovery. The snapshots are encrypted with a single-Region customer managed key in us-east-1, and the copies must remain encrypted. The copy job fails when no key is specified.\n\nWhich change will allow the copy?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a grant on the us-east-1 key for the RDS service principal in us-west-2 so that the copy can use the source key."
+        },
+        {
+          "id": "b",
+          "text": "Copy the snapshot without encryption, and enable encryption at rest on the DB instance after restoring it in us-west-2."
+        },
+        {
+          "id": "c",
+          "text": "Specify a KMS key in us-west-2 for the copy, because KMS keys are Regional unless a multi-Region key is used."
+        },
+        {
+          "id": "d",
+          "text": "Enable automatic key rotation on the us-east-1 key so that KMS creates a replica of the key material in us-west-2."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Las claves KMS de una sola Región no se pueden usar en otra Región. Al copiar un snapshot cifrado entre Regiones, hay que indicar una clave de la Región de destino.",
+      "why_wrong": {
+        "a": "Los grants no hacen que una clave sea utilizable en otra Región.",
+        "b": "Las copias entre Regiones de snapshots cifrados se cifran con una clave de destino.",
+        "d": "La rotación no crea réplicas en otras Regiones."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CopySnapshot.html"
+    },
+    {
+      "id": "DP-119",
+      "type": "scenario",
+      "topic": "cifrado-entre-recursos",
+      "question": "A company must prove that all traffic between resources in an existing VPC is encrypted in transit, and then prevent new resources that cannot encrypt traffic from being created in that VPC. Several workloads run on older instance types, and the company cannot change application code.\n\nWhich approach meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Enable VPC Encryption Controls in enforce mode on the existing VPC immediately, and terminate any resources that the enforcement blocks."
+        },
+        {
+          "id": "b",
+          "text": "Enable VPC Encryption Controls in monitor mode, create new flow logs with the encryption-status field to find unencrypted traffic, migrate the older instances to Nitro types that encrypt in transit, and then switch to enforce mode."
+        },
+        {
+          "id": "c",
+          "text": "Enable TLS on every application and verify encryption with VPC Reachability Analyzer."
+        },
+        {
+          "id": "d",
+          "text": "Enable VPC Flow Logs with the default format, because the action field shows whether traffic is encrypted."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Las VPCs existentes deben empezar en modo monitor de VPC Encryption Controls. Ese modo da visibilidad mediante el campo encryption-status de Flow Logs (hay que crear flow logs nuevos que lo incluyan) e identifica los recursos que bloquean la aplicación. Tras migrar a instancias Nitro que cifran en tránsito, se cambia a modo enforce.",
+      "why_wrong": {
+        "a": "Las VPCs existentes no pueden pasar directo a modo enforce; deben empezar en monitor.",
+        "c": "Requiere cambiar el código, y Reachability Analyzer no verifica cifrado.",
+        "d": "El campo action indica si se aceptó o rechazó el tráfico, no si estaba cifrado."
+      },
+      "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-encryption-controls.html"
+    },
+    {
+      "id": "DP-120",
+      "type": "scenario",
+      "topic": "tls-elb-acm",
+      "question": "An Application Load Balancer must accept only TLS 1.2 and TLS 1.3 connections from clients, and the traffic between the ALB and its EC2 targets must also be encrypted. The targets present certificates from the company's private CA.\n\nWhich configuration meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Use an HTTPS listener with a TLS 1.3 security policy that also supports TLS 1.2, and an HTTPS target group."
+        },
+        {
+          "id": "b",
+          "text": "Use an HTTPS listener with the ELBSecurityPolicy-2016-08 security policy, and an HTTP target group."
+        },
+        {
+          "id": "c",
+          "text": "Use a TCP listener on port 443 and let the targets negotiate TLS directly."
+        },
+        {
+          "id": "d",
+          "text": "Use an HTTPS listener with a TLS 1.3 security policy, and enable mutual TLS on the target group."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "La security policy del listener define las versiones de TLS y los cifrados que acepta el ALB. Un target group con protocolo HTTPS cifra el tráfico hacia los destinos; el ALB no valida los certificados de los destinos, así que pueden ser de una CA privada.",
+      "why_wrong": {
+        "b": "Esa política permite TLS 1.0 y 1.1, y el tráfico a los destinos quedaría sin cifrar.",
+        "c": "Un ALB no admite listeners TCP.",
+        "d": "Mutual TLS se configura en el listener para clientes, no en el target group."
+      },
       "reference": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html"
     },
     {
       "id": "DP-121",
-      "type": "single",
+      "type": "scenario",
       "topic": "tls-elb-acm",
-      "question": "A B2B API behind an Application Load Balancer must authenticate partner systems with client certificates issued by the company's private CA.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+      "question": "A B2B API behind an Application Load Balancer must authenticate partner systems with client certificates issued by the company's private CA. The ALB must reject connections that do not present a valid certificate, and certificates that the company revokes must be rejected.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use a Network Load Balancer with a TCP listener and security groups."
+          "text": "Enable mutual TLS on the HTTPS listener in passthrough mode, and validate certificates in the application."
         },
         {
           "id": "b",
-          "text": "Use an AWS WAF rule that inspects the client certificate."
+          "text": "Use an Amazon Cognito user pool for the partners and register each partner certificate as an identity provider."
         },
         {
           "id": "c",
-          "text": "Terminate TLS on the targets and implement certificate validation in the application."
+          "text": "Associate an AWS WAF web ACL with the ALB and add a rule that blocks requests without the X-Amzn-Mtls-Clientcert header."
         },
         {
           "id": "d",
-          "text": "Enable mutual TLS on the ALB HTTPS listener in verify mode with a trust store that contains the private CA certificate."
+          "text": "Enable mutual TLS on the HTTPS listener in verify mode with a trust store that contains the private CA certificate and a certificate revocation list."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "El ALB soporta mTLS en modo verify con trust stores, validando los certificados de cliente sin código en la aplicación.",
-      "reference": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/describe-ssl-policies.html"
+      "explanation": "En modo verify, el ALB valida el certificado del cliente contra el trust store durante el handshake y rechaza los inválidos. El trust store admite listas de revocación para rechazar certificados revocados.",
+      "why_wrong": {
+        "a": "En passthrough el ALB no valida; la aplicación debería hacerlo.",
+        "b": "Cognito no autentica certificados de cliente de TLS.",
+        "c": "WAF no valida certificados, y ese encabezado lo agrega el ALB en modo passthrough."
+      },
+      "reference": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/mutual-authentication.html"
     },
     {
       "id": "DP-122",
-      "type": "single",
+      "type": "scenario",
       "topic": "tls-elb-acm",
-      "question": "A company imported a third-party certificate into ACM for its ALB. Last year the certificate expired unexpectedly and caused an outage.\n\nWhat should the security engineer do to prevent this?",
+      "question": "A company imported a third-party certificate into ACM for its ALB. Last year the certificate expired and caused an outage. The company must be notified well before the certificate expires, and the certificate must keep coming from the same third-party CA.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Enable managed renewal for the imported certificate in ACM."
+          "text": "Rely on ACM managed renewal, because ACM renews imported certificates automatically 60 days before expiration."
         },
         {
           "id": "b",
-          "text": "Use AWS Config to renew the certificate automatically."
+          "text": "Replace the imported certificate with an ACM public certificate, because ACM does not emit expiration events for imported certificates."
         },
         {
           "id": "c",
-          "text": "Increase the certificate validity in the ALB listener."
+          "text": "Create an EventBridge rule for ACM Certificate Approaching Expiration events and notify the team through SNS, then import the renewed certificate before expiration."
         },
         {
           "id": "d",
-          "text": "Create an EventBridge rule for ACM Certificate Approaching Expiration events (or a CloudWatch alarm on DaysToExpiry) and notify the team, because ACM does not renew imported certificates."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "ACM renueva automáticamente sus propios certificados, pero no los importados; hay que monitorear la expiración con eventos o métricas.",
-      "reference": "https://docs.aws.eu/acm/latest/userguide/managed-renewal.html"
-    },
-    {
-      "id": "DP-123",
-      "type": "single",
-      "topic": "tls-elb-acm",
-      "question": "A security engineer wants to use an ACM public certificate with a CloudFront distribution, but the certificate does not appear in the CloudFront console.\n\nWhat is the cause?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Public ACM certificates cannot be used with CloudFront."
-        },
-        {
-          "id": "b",
-          "text": "The certificate must be exported and uploaded to CloudFront."
-        },
-        {
-          "id": "c",
-          "text": "The certificate was requested in a Region other than us-east-1; certificates for CloudFront must be in us-east-1."
-        },
-        {
-          "id": "d",
-          "text": "The certificate must use email validation."
+          "text": "Create an AWS Config rule that detects certificates close to expiration and deletes them automatically from ACM."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "CloudFront solo usa certificados de ACM de la Región us-east-1.",
-      "reference": "https://docs.aws.eu/acm/latest/userguide/managed-renewal.html"
+      "explanation": "ACM no renueva certificados importados. Sí emite eventos de expiración próxima (y la métrica DaysToExpiry), que con EventBridge y SNS avisan al equipo para importar el certificado renovado de la misma CA.",
+      "why_wrong": {
+        "a": "La renovación administrada solo aplica a certificados emitidos por ACM.",
+        "b": "Cambiaría de CA, y los certificados importados sí se pueden monitorear.",
+        "d": "Eliminar el certificado no evita la interrupción."
+      },
+      "reference": "https://docs.aws.amazon.com/acm/latest/userguide/supported-events.html"
     },
     {
-      "id": "DP-124",
-      "type": "single",
-      "topic": "private-ca-certificados",
-      "question": "Microservices in several accounts need TLS certificates for internal service-to-service communication. Certificates should be valid for only a few days to reduce the need for revocation, and costs must be minimized.\n\nWhich solution meets these requirements?",
+      "id": "DP-123",
+      "type": "scenario",
+      "topic": "tls-elb-acm",
+      "question": "A security engineer wants to use an ACM public certificate for a CloudFront distribution. The certificate is valid and issued, but it does not appear in the CloudFront console when the engineer selects a custom SSL certificate. The certificate was requested in eu-west-1, where the company's other resources run.\n\nWhat should the engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "Use ACM public certificates for internal names."
+          "text": "Export the public certificate and private key from ACM in eu-west-1, and upload them to the IAM server certificate store for CloudFront."
         },
         {
           "id": "b",
-          "text": "Use self-signed certificates generated by each service."
+          "text": "Request or import the certificate in us-east-1, because CloudFront uses certificates from that Region."
         },
         {
           "id": "c",
-          "text": "Use AWS Private CA in general-purpose mode with a CRL for each certificate."
+          "text": "Wait up to 24 hours for ACM to replicate the issued certificate to all Regions, including the CloudFront Region."
         },
         {
           "id": "d",
-          "text": "Use AWS Private CA in short-lived certificate mode, shared with the other accounts through AWS RAM."
+          "text": "Associate the certificate with an ALB in eu-west-1 and configure the ALB as the distribution's origin so that CloudFront presents it."
         }
       ],
       "correct": [
-        "d"
+        "b"
       ],
-      "explanation": "El modo short-lived certificate de Private CA es más económico para certificados de corta vida (hasta 7 días). La CA se comparte entre cuentas con RAM. ACM público no emite para nombres internos.",
-      "reference": "https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html"
+      "explanation": "CloudFront solo usa certificados de ACM que están en us-east-1, sin importar dónde corren los demás recursos.",
+      "why_wrong": {
+        "a": "Los certificados públicos de ACM no se pueden exportar.",
+        "c": "ACM no replica certificados entre Regiones.",
+        "d": "El certificado del origen no sirve para la conexión del espectador con CloudFront."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/cnames-and-https-requirements.html"
     },
     {
-      "id": "DP-125",
-      "type": "single",
+      "id": "DP-124",
+      "type": "scenario",
       "topic": "private-ca-certificados",
-      "question": "A company is designing a private PKI with AWS Private CA. The security team wants to minimize the impact if the CA that issues end-entity certificates is compromised.\n\nWhich design follows best practices?",
+      "question": "Microservices in several accounts need TLS certificates for internal service-to-service communication. Certificates should be valid for only a few days to reduce the impact of a leaked key, and the company wants to minimize CA costs. Revocation checking is not required for such short-lived certificates.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Create a root CA that is used only to sign subordinate CAs, and issue end-entity certificates from a subordinate CA."
+          "text": "Use AWS Private CA in short-lived certificate mode, and share the CA with the other accounts through AWS RAM."
         },
         {
           "id": "b",
-          "text": "Export the root CA private key and store it in S3."
+          "text": "Use ACM public certificates, because they are free and valid for 13 months."
         },
         {
           "id": "c",
-          "text": "Create a different root CA for each certificate."
+          "text": "Use AWS Private CA in general-purpose mode in each account, with an OCSP responder."
         },
         {
           "id": "d",
-          "text": "Issue all certificates directly from a single root CA."
+          "text": "Use self-signed certificates generated by each microservice."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Una jerarquía con raíz y subordinadas permite revocar una subordinada comprometida sin reemplazar la raíz. Las claves privadas de Private CA no se pueden exportar.",
-      "reference": "https://docs.aws.amazon.com/privateca/latest/userguide/PcaWelcome.html"
+      "explanation": "El modo de certificados de corta duración de AWS Private CA emite certificados con validez máxima de 7 días a menor costo. Compartir la CA con RAM permite emitir desde varias cuentas sin una CA por cuenta.",
+      "why_wrong": {
+        "b": "Los certificados públicos de ACM no tienen validez de días y no son para nombres internos.",
+        "c": "Una CA de propósito general por cuenta cuesta más y OCSP no es necesario aquí.",
+        "d": "No hay una CA de confianza común ni control de emisión."
+      },
+      "reference": "https://docs.aws.amazon.com/privateca/latest/userguide/short-lived-certificates.html"
     },
     {
-      "id": "DP-126",
-      "type": "single",
-      "topic": "secrets-manager",
-      "question": "An application uses a database password stored in Secrets Manager. The company requires automatic rotation every 30 days without application downtime, even if a client still uses the previous password briefly.\n\nWhich rotation strategy should the security engineer use?",
+      "id": "DP-125",
+      "type": "scenario",
+      "topic": "private-ca-certificados",
+      "question": "A company is designing a private PKI with AWS Private CA. The security team wants to minimize the impact if a CA that issues certificates to workloads is compromised, so that trust can be restored without redistributing the root certificate to every client.\n\nWhich design meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Manual rotation by a database administrator."
+          "text": "Issue end-entity certificates directly from the root CA, and enable revocation with a CRL."
         },
         {
           "id": "b",
-          "text": "Single user rotation with a 30-day schedule."
+          "text": "Use a root CA with a validity of 1 year so that a compromise expires quickly."
+        },
+        {
+          "id": "c",
+          "text": "Create two independent root CAs and issue each certificate from both."
+        },
+        {
+          "id": "d",
+          "text": "Create a root CA that is used only to sign subordinate CAs, and issue end-entity certificates from a subordinate CA."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Una jerarquía con raíz que solo firma subordinadas limita el uso de la raíz. Si una subordinada se compromete, se revoca y se crea otra firmada por la misma raíz, sin redistribuir el certificado raíz.",
+      "why_wrong": {
+        "a": "Si se compromete la raíz, hay que reemplazarla en todos los clientes.",
+        "b": "Obliga a redistribuir la raíz cada año.",
+        "c": "Un certificado tiene un solo emisor, y no reduce el impacto."
+      },
+      "reference": "https://docs.aws.amazon.com/privateca/latest/userguide/ca-hierarchy.html"
+    },
+    {
+      "id": "DP-126",
+      "type": "scenario",
+      "topic": "secrets-manager",
+      "question": "An application uses a database password stored in Secrets Manager. The company requires automatic rotation every 30 days. During previous rotations, the application failed for a few seconds because old connections used the old password after it was changed. The application must not experience authentication failures during rotation.\n\nWhich rotation strategy meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Single-user rotation with a shorter rotation interval."
+        },
+        {
+          "id": "b",
+          "text": "Disable automatic rotation and rotate manually during maintenance windows."
         },
         {
           "id": "c",
@@ -746,256 +876,301 @@
         },
         {
           "id": "d",
-          "text": "Store the password in Parameter Store SecureString with automatic rotation."
+          "text": "Single-user rotation with the secret cached for 30 days in the application."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "La estrategia de usuarios alternos mantiene válidas las credenciales anteriores durante la rotación; con un solo usuario puede haber una breve ventana con fallos. Parameter Store no tiene rotación nativa.",
-      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotating-secrets.html"
+      "explanation": "Con usuarios alternados, Secrets Manager mantiene dos usuarios de base de datos y rota uno mientras el otro sigue válido, así que las conexiones con las credenciales anteriores no fallan.",
+      "why_wrong": {
+        "a": "Con un solo usuario, la contraseña anterior deja de ser válida en cuanto se cambia.",
+        "b": "No cumple la rotación automática.",
+        "d": "La aplicación usaría una contraseña vieja durante días."
+      },
+      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/rotation-strategy.html"
     },
     {
       "id": "DP-127",
-      "type": "single",
+      "type": "scenario",
       "topic": "secrets-manager",
-      "question": "A Lambda function in Account A must read a secret stored in Secrets Manager in Account B. The secret is encrypted with the AWS managed key aws/secretsmanager.\n\nWhat must the security engineer do?",
+      "question": "A Lambda function in Account A must read a secret stored in Secrets Manager in Account B. The secret is encrypted with the AWS managed key aws/secretsmanager. The function's role has secretsmanager:GetSecretValue on the secret ARN, but calls fail.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Re-encrypt the secret with a customer managed key that allows Account A, add a resource policy to the secret that allows the Lambda role, and allow the role in its identity-based policy."
+          "text": "Add a resource policy to the secret in Account B that allows the Lambda role to call secretsmanager:GetSecretValue, and keep the aws/secretsmanager key."
         },
         {
           "id": "b",
-          "text": "Grant the Lambda role access to the aws/secretsmanager key in Account B."
+          "text": "Re-encrypt the secret with a customer managed key whose key policy allows the Lambda role to decrypt, add a resource policy to the secret that allows the role, and allow kms:Decrypt on the key in the role's policy."
         },
         {
           "id": "c",
-          "text": "Add only a resource policy to the secret that allows the Lambda role."
+          "text": "Add the Lambda role to the key policy of the aws/secretsmanager key in Account B, and add a resource policy to the secret that allows the role."
         },
         {
           "id": "d",
-          "text": "Share the secret with AWS RAM."
+          "text": "Replicate the secret to Account A with Secrets Manager replication, because secrets cannot be shared across accounts with resource policies."
         }
       ],
       "correct": [
-        "a"
+        "b"
       ],
-      "explanation": "Para acceso entre cuentas se requieren la resource policy del secreto, la política de identidad y una customer managed key compartida; la AWS managed key no permite acceso entre cuentas.",
-      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html"
+      "explanation": "El acceso entre cuentas requiere una resource policy en el secreto y permisos en el rol. Además, un secreto cifrado con la AWS managed key no se puede leer desde otra cuenta, porque su key policy no se puede modificar; hay que usar una customer managed key que permita al rol descifrar.",
+      "why_wrong": {
+        "a": "Falta el cambio de clave: la AWS managed key no se puede usar desde otra cuenta.",
+        "c": "La key policy de una AWS managed key no se puede modificar.",
+        "d": "Los secretos sí se pueden compartir entre cuentas; la replicación es entre Regiones."
+      },
+      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html"
     },
     {
       "id": "DP-128",
-      "type": "single",
+      "type": "scenario",
       "topic": "secrets-manager",
-      "question": "A company runs an application in us-east-1 and a disaster recovery copy in us-west-2. Both copies must use the same database credentials, and rotation must happen only once.\n\nWhich solution meets these requirements?",
+      "question": "A company runs an application in us-east-1 and a disaster recovery copy in us-west-2. Both copies must use the same database credentials, which rotate every 30 days. During a Regional outage of us-east-1, the application in us-west-2 must read the secret without calling us-east-1.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use Parameter Store in both Regions with the same parameter name."
+          "text": "Configure the secret in us-east-1 to replicate to us-west-2, so that rotation of the primary updates the replica."
         },
         {
           "id": "b",
-          "text": "Configure the secret in us-east-1 to replicate to us-west-2; rotation of the primary secret updates the replica."
+          "text": "Create a separate secret in each Region and rotate both on the same schedule with independent Lambda functions."
         },
         {
           "id": "c",
-          "text": "Create two independent secrets and rotate both with the same Lambda function."
+          "text": "Store the secret in us-east-1 and read it from us-west-2 through cross-Region API calls."
         },
         {
           "id": "d",
-          "text": "Store the credentials in an S3 bucket with cross-Region replication."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "La replicación de secretos mantiene réplicas sincronizadas en otras Regiones; la rotación se hace en el secreto primario.",
-      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html"
-    },
-    {
-      "id": "DP-129",
-      "type": "single",
-      "topic": "secrets-manager",
-      "question": "Developers hardcoded database credentials in application code. The security team wants to find these secrets in Lambda functions and EC2 instances automatically.\n\nWhich service can detect hardcoded secrets in Lambda function code?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Amazon Inspector Lambda code scanning."
-        },
-        {
-          "id": "b",
-          "text": "Amazon Macie."
-        },
-        {
-          "id": "c",
-          "text": "AWS Secrets Manager rotation."
-        },
-        {
-          "id": "d",
-          "text": "GuardDuty Lambda Protection."
+          "text": "Store the credentials in a Systems Manager parameter with cross-Region replication."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "El escaneo de código de Lambda de Inspector detecta secretos codificados y vulnerabilidades en el código. Macie analiza S3, y GuardDuty Lambda Protection monitoriza la actividad de red.",
-      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/best-practices.html"
+      "explanation": "Los secretos replicados mantienen una copia de lectura en otra Región, sincronizada con la primaria, incluidas las rotaciones. La aplicación en us-west-2 lee su réplica local.",
+      "why_wrong": {
+        "b": "Dos rotaciones independientes generan contraseñas distintas.",
+        "c": "Depende de us-east-1, que estaría caída.",
+        "d": "Parameter Store no ofrece replicación entre Regiones de parámetros."
+      },
+      "reference": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html"
     },
     {
-      "id": "DP-130",
-      "type": "single",
-      "topic": "proteccion-datos-sensibles",
-      "question": "An SNS topic distributes order events to several subscribers. One subscriber (an analytics system) must not receive credit card numbers, while the payment service must receive them.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+      "id": "DP-129",
+      "type": "scenario",
+      "topic": "secrets-manager",
+      "question": "Developers hardcoded database credentials in application code. The security team wants to find these secrets in the code of Lambda functions across all accounts continuously, including new deployments, without building custom scanners.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Create a Lambda function that removes card numbers before publishing."
+          "text": "Run Amazon Macie on the S3 buckets that store the deployment packages."
         },
         {
           "id": "b",
-          "text": "Create two topics and publish twice from the producer."
+          "text": "Use AWS Config to detect Lambda functions with environment variables."
         },
         {
           "id": "c",
-          "text": "Configure an SNS message data protection policy with a de-identify (mask) statement for the analytics subscription endpoint."
+          "text": "Enable Secrets Manager rotation for all secrets."
         },
         {
           "id": "d",
-          "text": "Use a subscription filter policy that drops messages with card numbers."
+          "text": "Enable Amazon Inspector Lambda code scanning."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "El escaneo de código de Lambda de Inspector analiza el código de las funciones en busca de vulnerabilidades y de credenciales embebidas, y vuelve a escanear con cada despliegue.",
+      "why_wrong": {
+        "a": "Macie no analiza el código de las funciones desplegadas y los paquetes pueden no estar en S3.",
+        "b": "Detectar variables de entorno no identifica secretos en el código.",
+        "c": "La rotación no encuentra secretos embebidos en el código."
+      },
+      "reference": "https://docs.aws.amazon.com/inspector/latest/user/scanning-lambda.html"
+    },
+    {
+      "id": "DP-130",
+      "type": "scenario",
+      "topic": "proteccion-datos-sensibles",
+      "question": "An SNS topic distributes order events to several subscribers. One subscriber, an analytics system, must not receive credit card numbers, while the payment subscriber must receive the full message. Publishers cannot change the messages.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a separate topic for the analytics system and have the publisher send masked copies."
+        },
+        {
+          "id": "b",
+          "text": "Use a subscription filter policy that drops messages that contain credit card numbers for the analytics subscription."
+        },
+        {
+          "id": "c",
+          "text": "Configure an SNS message data protection policy with a de-identify statement that masks credit card numbers in outbound messages to the analytics subscription."
+        },
+        {
+          "id": "d",
+          "text": "Encrypt the topic with SSE-KMS and deny kms:Decrypt to the analytics system."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "La protección de datos de mensajes de SNS puede auditar, desidentificar (enmascarar) o denegar datos sensibles por publicador o suscriptor.",
-      "reference": "https://docs.aws.amazon.com/sns/latest/dg/message-data-protection.html"
+      "explanation": "Las políticas de protección de datos de SNS pueden desidentificar datos sensibles en la entrega a suscriptores concretos, por lo que el suscriptor de análisis recibe el mensaje con los números enmascarados y el de pagos el original.",
+      "why_wrong": {
+        "a": "Requiere cambiar al publicador.",
+        "b": "El suscriptor de análisis no recibiría esos mensajes, en lugar de recibirlos enmascarados.",
+        "d": "El cifrado del tema no se aplica por suscriptor de esa forma, y el análisis no recibiría nada."
+      },
+      "reference": "https://docs.aws.amazon.com/sns/latest/dg/sns-message-data-protection-deidentify-policy.html"
     },
     {
       "id": "DP-131",
-      "type": "single",
+      "type": "scenario",
       "topic": "proteccion-datos-sensibles",
-      "question": "The security team wants to know how often PII appears in CloudWatch Logs across all log groups in the account and receive findings, without masking yet.\n\nWhat should the security engineer configure?",
+      "question": "The security team wants to know how often PII appears in CloudWatch Logs across all existing and future log groups in the account, and to receive audit findings in an S3 bucket, without configuring each log group.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "An Amazon Macie job on the log groups."
+          "text": "Create a CloudWatch Logs data protection policy on each log group with an audit destination."
         },
         {
           "id": "b",
-          "text": "An account-level CloudWatch Logs data protection policy with an audit destination (for example, S3 or CloudWatch Logs)."
+          "text": "Create an account-level CloudWatch Logs data protection policy with an S3 audit destination."
         },
         {
           "id": "c",
-          "text": "A metric filter for each log group."
+          "text": "Export all log groups to S3 every day and scan them with Amazon Macie."
         },
         {
           "id": "d",
-          "text": "A Config rule for each log group."
+          "text": "Create a metric filter for PII patterns on each log group."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Las data protection policies pueden configurarse a nivel de cuenta y enviar hallazgos de auditoría a un destino. Macie no analiza CloudWatch Logs.",
-      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CloudWatch-Logs-Data-Protection-Policies.html"
+      "explanation": "Una política de protección de datos a nivel de cuenta se aplica a todos los log groups de la cuenta, incluidos los nuevos, y envía hallazgos de auditoría al destino configurado.",
+      "why_wrong": {
+        "a": "Hay que configurar cada log group, incluidos los nuevos.",
+        "c": "Es una canalización diaria propia, no continua.",
+        "d": "Hay que configurarla en cada log group y no genera hallazgos de auditoría."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"
     },
     {
       "id": "DP-132",
-      "type": "single",
+      "type": "scenario",
       "topic": "inmutabilidad-datos",
-      "question": "A financial company must retain trade records in S3 for 7 years in a WORM format. Nobody, including the root user, can delete them during that time, and the bucket is new.\n\nWhich solution meets these requirements?",
+      "question": "A financial company must retain trade records in S3 for 7 years in a WORM format. Nobody, including the root user, can delete or overwrite a record or shorten its retention. New records arrive continuously, and the retention must apply without changes to the upload application.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Enable Object Lock in governance mode and restrict s3:BypassGovernanceRetention."
+          "text": "Enable S3 Object Lock on the bucket with a default retention of 7 years in compliance mode."
         },
         {
           "id": "b",
-          "text": "Use a bucket policy that denies s3:DeleteObject."
+          "text": "Enable versioning and an S3 Lifecycle rule that keeps noncurrent versions for 7 years."
         },
         {
           "id": "c",
-          "text": "Create the bucket with Object Lock enabled and set a default retention of 7 years in compliance mode."
+          "text": "Enable S3 Object Lock with a default retention of 7 years in governance mode, and deny s3:BypassGovernanceRetention to all IAM users."
         },
         {
           "id": "d",
-          "text": "Enable S3 Versioning and MFA Delete."
+          "text": "Add a bucket policy that denies s3:DeleteObject and s3:PutObject to all principals after upload."
         }
       ],
       "correct": [
-        "c"
+        "a"
       ],
-      "explanation": "El modo compliance no permite que nadie (ni root) borre ni acorte la retención. Governance puede eludirse con un permiso, y una bucket policy puede modificarse.",
+      "explanation": "En compliance mode, nadie (incluido el usuario root) puede borrar, sobrescribir o acortar la retención de una versión protegida. La retención por defecto se aplica a cada objeto nuevo sin cambiar la aplicación.",
+      "why_wrong": {
+        "b": "El lifecycle no impide que alguien borre las versiones.",
+        "c": "El usuario root no es un usuario IAM y podría eludirlo; governance mode no cumple el WORM estricto.",
+        "d": "La política se puede cambiar y negar PutObject impide cargar registros nuevos."
+      },
       "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
     },
     {
       "id": "DP-133",
-      "type": "single",
+      "type": "scenario",
       "topic": "inmutabilidad-datos",
-      "question": "A legal team must prevent deletion of specific objects that are relevant to a lawsuit, with no known end date. Other objects in the bucket follow normal retention.\n\nWhat should the security engineer use?",
+      "question": "A versioned bucket that stores contracts does not have S3 Object Lock enabled. A cleanup role deletes old object versions every night. A legal team must prevent deletion of 40 specific object versions with no known end date, and the cleanup role must keep deleting all other versions. No new fixed retention period may be applied to objects in the bucket.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A compliance-mode retention period of 100 years on the bucket."
+          "text": "Enable S3 Object Lock on the bucket with a default retention of 10 years in compliance mode, and remove the retention from the other objects later."
         },
         {
           "id": "b",
-          "text": "S3 Object Lock legal holds on the specific objects."
+          "text": "Enable MFA delete on the bucket so that deleting any object version requires the root user's MFA device."
         },
         {
           "id": "c",
-          "text": "S3 Lifecycle rules that exclude the objects."
+          "text": "Tag the 40 versions as legal-hold and add a bucket policy statement that denies s3:DeleteObjectVersion on objects with that tag."
         },
         {
           "id": "d",
-          "text": "A Glacier Vault Lock policy."
+          "text": "Enable S3 Object Lock on the existing bucket without a default retention, apply legal holds to the 40 versions, and deny s3:PutObjectLegalHold to the cleanup role."
         }
       ],
       "correct": [
-        "b"
+        "d"
       ],
-      "explanation": "Un legal hold impide borrar una versión de objeto hasta que se retire, sin fecha de expiración, e independiente del periodo de retención.",
+      "explanation": "Object Lock se puede habilitar en un bucket existente con versionado, y un legal hold impide borrar una versión mientras esté activo, sin fecha de fin y sin retención fija. Al negar s3:PutObjectLegalHold al rol de limpieza, este no puede quitar los holds, pero sigue borrando las demás versiones.",
+      "why_wrong": {
+        "a": "La retención por defecto se aplica a todos los objetos nuevos y en compliance mode no se puede quitar.",
+        "b": "Afecta a todas las versiones, incluidas las que el rol de limpieza debe borrar.",
+        "c": "Quien tenga permisos de etiquetado o de bucket policy puede eludir el control; no es una protección inmutable."
+      },
       "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
     },
     {
       "id": "DP-134",
-      "type": "single",
+      "type": "scenario",
       "topic": "respaldo-ransomware",
-      "question": "A company wants protection against ransomware that could compromise administrator credentials in the production account. Backups must be impossible to delete, even by the backup account's root user, once configured.\n\nWhich solution meets these requirements?",
+      "question": "A company applied AWS Backup Vault Lock in compliance mode to a vault in a dedicated backup account with a grace time of 3 days. Two days later, a security engineer realizes that the configured maximum retention is too short for a new regulation.\n\nWhat can the engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "Use AWS Backup Vault Lock in governance mode in the production account."
+          "text": "Nothing; a compliance-mode Vault Lock is immutable from the moment it is applied, and the grace time only delays enforcement."
         },
         {
           "id": "b",
-          "text": "Copy backups to a vault in a dedicated backup account and apply AWS Backup Vault Lock in compliance mode after the grace period."
+          "text": "Change the lock at any time by signing in with the root user credentials of the backup account and updating the lock settings."
         },
         {
           "id": "c",
-          "text": "Increase the backup retention period to 10 years."
+          "text": "Remove or change the lock before the grace time ends; after that, the lock cannot be changed or deleted by anyone."
         },
         {
           "id": "d",
-          "text": "Encrypt the backups with a customer managed key in the production account."
+          "text": "Open a case with AWS Support to remove the lock after the grace time ends, and then apply a new lock with the right retention."
         }
       ],
       "correct": [
-        "b"
+        "c"
       ],
-      "explanation": "Vault Lock en modo compliance se vuelve inmutable al terminar el periodo de gracia (cooling-off); ni root puede eliminar los recovery points ni la configuración. Separar la cuenta añade aislamiento.",
+      "explanation": "En compliance mode, Vault Lock tiene un período de gracia durante el cual se puede eliminar o cambiar. Al terminar ese período, el bloqueo es inmutable para cualquier usuario, incluido el root y AWS.",
+      "why_wrong": {
+        "a": "Durante el período de gracia el bloqueo todavía se puede eliminar o cambiar.",
+        "b": "Después del período de gracia nadie puede cambiarlo, ni siquiera el root.",
+        "d": "AWS tampoco puede eliminar un bloqueo en compliance mode tras el período de gracia."
+      },
       "reference": "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html"
     },
     {
       "id": "DP-135",
-      "type": "single",
+      "type": "scenario",
       "topic": "respaldo-ransomware",
-      "question": "A company wants an isolated backup copy that is stored in a vault encrypted with an AWS-owned key, locked in compliance mode, and that can be shared with a recovery account through AWS RAM for fast restore.\n\nWhich AWS Backup feature meets these requirements?",
+      "question": "A company wants an isolated backup copy that is stored in a vault encrypted with an AWS-owned key, locked in compliance mode by default, and that can be shared with a recovery account through AWS RAM for restores, so that recovery is possible even if the source account is fully compromised.\n\nWhich AWS Backup feature meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "AWS Backup Audit Manager."
+          "text": "A standard backup vault with Vault Lock in governance mode."
         },
         {
           "id": "b",
@@ -1003,47 +1178,57 @@
         },
         {
           "id": "c",
-          "text": "Cross-Region copy to a standard vault."
+          "text": "Cross-Region copy to a standard vault in the same account."
         },
         {
           "id": "d",
-          "text": "A standard backup vault with Vault Lock in governance mode."
+          "text": "Continuous backups for point-in-time recovery."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Los logically air-gapped vaults están bloqueados en modo compliance, cifrados con claves de AWS y pueden compartirse con RAM para restaurar desde otra cuenta.",
+      "explanation": "Un logically air-gapped vault aísla las copias, está bloqueado en compliance mode, se cifra con una clave propiedad de AWS y se comparte con RAM con otra cuenta para restaurar.",
+      "why_wrong": {
+        "a": "El modo governance puede eliminarse con permisos, y el vault no está aislado.",
+        "c": "La copia queda en la misma cuenta comprometida.",
+        "d": "Es una función de recuperación a un punto en el tiempo, no aislamiento."
+      },
       "reference": "https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html"
     },
     {
       "id": "DP-136",
-      "type": "single",
+      "type": "scenario",
       "topic": "respaldo-ransomware",
-      "question": "A company must ensure that every account in the organization backs up resources tagged backup=daily, and must prove compliance to auditors.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "question": "A company must ensure that every account in the organization backs up resources tagged backup=daily, including accounts created in the future, and must prove compliance to auditors with a report across accounts. Member account administrators must not be able to change the plan.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
       "options": [
         {
           "id": "a",
-          "text": "Use EBS snapshots scheduled with Amazon Data Lifecycle Manager in each account."
+          "text": "Use AWS Organizations backup policies to deploy the backup plan to all accounts, and use AWS Backup Audit Manager frameworks to report compliance."
         },
         {
           "id": "b",
-          "text": "Create backup plans in each account with a script."
+          "text": "Create a backup plan in each account with a StackSet, and export the backup jobs to S3 for auditors."
         },
         {
           "id": "c",
-          "text": "Use AWS Config rules to create backups."
+          "text": "Create an AWS Config rule that checks for recent backups of tagged resources, and run on-demand backups in noncompliant accounts."
         },
         {
           "id": "d",
-          "text": "Use AWS Organizations backup policies to deploy backup plans to all accounts, and use AWS Backup Audit Manager frameworks to report compliance."
+          "text": "Deploy Amazon Data Lifecycle Manager policies for tagged EBS volumes to each account, and share the snapshot reports with auditors."
         }
       ],
       "correct": [
-        "d"
+        "a"
       ],
-      "explanation": "Las backup policies de Organizations aplican planes de respaldo de forma centralizada, y Backup Audit Manager genera evidencia de cumplimiento.",
-      "reference": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html"
+      "explanation": "Las backup policies de Organizations aplican planes a todas las cuentas del alcance, incluidas las nuevas, y las cuentas miembro no los pueden modificar. Backup Audit Manager genera informes de cumplimiento entre cuentas.",
+      "why_wrong": {
+        "b": "Los administradores de cada cuenta podrían cambiar el plan, y no hay informe de cumplimiento.",
+        "c": "Es detectivo y la ejecución manual no escala.",
+        "d": "DLM solo cubre EBS y no da informes de cumplimiento entre cuentas."
+      },
+      "reference": "https://docs.aws.amazon.com/aws-backup/latest/devguide/manage-cross-account.html"
     },
     {
       "id": "DP-137",
@@ -1057,7 +1242,7 @@
         },
         {
           "id": "b",
-          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Add an SCP that denies lambda:CreateFunction unless lambda:CodeSigningConfigArn matches the approved configuration."
+          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Enable S3 Object Lock on the bucket that stores the deployment packages."
         },
         {
           "id": "c",
@@ -1065,17 +1250,17 @@
         },
         {
           "id": "d",
-          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Enable S3 Object Lock on the bucket that stores the deployment packages."
+          "text": "Set the untrusted artifact policy to Enforce and revoke the compromised signing profile version in AWS Signer. Add an SCP that denies lambda:CreateFunction unless lambda:CodeSigningConfigArn matches the approved configuration."
         }
       ],
       "correct": [
-        "b"
+        "d"
       ],
       "explanation": "Con Warn, Lambda permite el despliegue aunque falle la validación de publisher no permitido, expiración o revocación: solo emite la métrica SignatureValidationErrors y un registro en CloudTrail. Con Enforce lo bloquea. Revocar la versión del signing profile en Signer invalida su uso, y Lambda la rechaza en Enforce. El requisito preventivo se cumple con la condition key lambda:CodeSigningConfigArn en lambda:CreateFunction: Lambda rechaza la llamada si el parámetro falta o no coincide.",
       "why_wrong": {
         "a": "Con Warn el despliegue se permite igual; la alarma solo avisa después. No impide crear funciones sin code signing configuration.",
-        "c": "La regla de Config es detectiva: reporta funciones sin configuración pero no impide crearlas.",
-        "d": "Object Lock no impide crear funciones sin code signing configuration, y el código también se puede subir como .zip directo en la llamada."
+        "b": "Object Lock no impide crear funciones sin code signing configuration, y el código también se puede subir como .zip directo en la llamada.",
+        "c": "La regla de Config es detectiva: reporta funciones sin configuración pero no impide crearlas."
       },
       "reference": "https://docs.aws.amazon.com/lambda/latest/dg/config-codesigning-policies.html"
     },
@@ -1083,138 +1268,163 @@
       "id": "DP-138",
       "type": "multiple",
       "topic": "cifrado-s3",
-      "question": "Which actions are required to replicate objects encrypted with SSE-KMS to a bucket in another Region? (Select TWO.)",
+      "question": "A company replicates objects encrypted with SSE-KMS from a bucket in us-east-1 to a bucket in eu-west-1. The replication rule is enabled, but objects encrypted with SSE-KMS are not replicated, while unencrypted test objects are.\n\nWhich actions are required to replicate the SSE-KMS objects? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "Use the same single-Region key in both Regions"
+          "text": "Enable replication of objects encrypted with SSE-KMS in the replication rule."
         },
         {
           "id": "b",
-          "text": "Specify a KMS key in the destination Region in the replication configuration"
+          "text": "Specify a KMS key in eu-west-1 as the replica encryption key in the replication configuration."
         },
         {
           "id": "c",
-          "text": "Enable S3 Transfer Acceleration"
+          "text": "Grant the replication role kms:Decrypt on the source key and kms:Encrypt on the destination key."
         },
         {
           "id": "d",
-          "text": "Disable encryption on the source bucket"
+          "text": "Disable S3 Bucket Keys on both buckets, because replication of SSE-KMS objects does not support Bucket Keys."
         },
         {
           "id": "e",
-          "text": "Grant the replication role permission to decrypt with the source key and encrypt with the destination key"
-        }
-      ],
-      "correct": [
-        "b",
-        "e"
-      ],
-      "explanation": "La replicación de objetos SSE-KMS debe habilitarse explícitamente, indicando la clave de destino; el rol necesita kms:Decrypt en origen y kms:Encrypt en destino.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
-    },
-    {
-      "id": "DP-139",
-      "type": "multiple",
-      "topic": "kms-fundamentos",
-      "question": "Which practices reduce the risk of accidental or malicious loss of a customer managed KMS key? (Select THREE.)",
-      "options": [
-        {
-          "id": "a",
-          "text": "Grant kms:* to all developers to avoid outages"
-        },
-        {
-          "id": "b",
-          "text": "Store the key material in an S3 bucket"
-        },
-        {
-          "id": "c",
-          "text": "Separate key administrators from key users in the key policy"
-        },
-        {
-          "id": "d",
-          "text": "Disable keys before deleting them and monitor usage"
-        },
-        {
-          "id": "e",
-          "text": "Deny kms:ScheduleKeyDeletion except for a break-glass role"
+          "text": "Re-encrypt the source objects with SSE-S3 before replication so that the replication role does not need KMS permissions."
         },
         {
           "id": "f",
-          "text": "Use the minimum 7-day waiting period for all deletions"
-        }
-      ],
-      "correct": [
-        "c",
-        "d",
-        "e"
-      ],
-      "explanation": "Separar funciones, restringir la eliminación y deshabilitar antes de borrar previenen pérdidas irrecuperables. El material de una clave de KMS no se puede exportar.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/kms.html"
-    },
-    {
-      "id": "DP-140",
-      "type": "ordering",
-      "topic": "cifrado-ebs-rds-servicios",
-      "question": "Order the steps to encrypt an existing unencrypted EBS volume attached to an EC2 instance.",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create a snapshot of the unencrypted volume"
-        },
-        {
-          "id": "b",
-          "text": "Copy the snapshot with encryption enabled using a KMS key"
-        },
-        {
-          "id": "c",
-          "text": "Create a new volume from the encrypted snapshot"
-        },
-        {
-          "id": "d",
-          "text": "Stop the instance, detach the old volume, and attach the new encrypted volume"
+          "text": "Enable S3 Object Lock on the destination bucket, because replicas of SSE-KMS objects must be retained as WORM."
         }
       ],
       "correct": [
         "a",
         "b",
-        "c",
-        "d"
+        "c"
       ],
-      "explanation": "No se puede cifrar un volumen existente directamente; se pasa por un snapshot cifrado.",
+      "explanation": "Por defecto, la replicación no copia objetos SSE-KMS. Hay que habilitarlo en la regla, indicar la clave de destino (las claves son regionales) y dar al rol de replicación permiso para descifrar con la clave de origen y cifrar con la de destino.",
+      "why_wrong": {
+        "d": "La replicación funciona con S3 Bucket Keys.",
+        "e": "Cambia el cifrado sin necesidad; la replicación admite SSE-KMS.",
+        "f": "Object Lock no es un requisito de la replicación."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-config-for-kms-objects.html"
+    },
+    {
+      "id": "DP-139",
+      "type": "multiple",
+      "topic": "kms-fundamentos",
+      "question": "A company wants to reduce the risk of accidental or malicious loss of customer managed KMS keys that protect production data in all accounts. Key administrators must still be able to manage key policies.\n\nWhich practices meet this goal? (Select THREE.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "Separate key administrators from key users in the key policies."
+        },
+        {
+          "id": "b",
+          "text": "Disable keys before scheduling deletion, and monitor CloudTrail for attempts to use them."
+        },
+        {
+          "id": "c",
+          "text": "Deny kms:ScheduleKeyDeletion with an SCP except for a break-glass role."
+        },
+        {
+          "id": "d",
+          "text": "Grant kms:* to all developers so that they can recover keys quickly."
+        },
+        {
+          "id": "e",
+          "text": "Set the deletion waiting period to 7 days so that unused keys are removed faster."
+        },
+        {
+          "id": "f",
+          "text": "Store a plaintext copy of each data key in S3 as a backup."
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Separar administración de uso limita quién puede dañar la clave. Deshabilitarla antes de eliminarla revela dependencias sin pérdida definitiva, y una SCP que niega programar la eliminación salvo a un rol de emergencia evita borrados accidentales o maliciosos.",
+      "why_wrong": {
+        "d": "Amplía el número de principales que pueden borrar o cambiar las claves.",
+        "e": "Acortar el plazo reduce el margen para detectar y cancelar un error.",
+        "f": "Expone las claves de datos en claro."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html"
+    },
+    {
+      "id": "DP-140",
+      "type": "ordering",
+      "topic": "cifrado-ebs-rds-servicios",
+      "question": "An EC2 instance has an unencrypted EBS data volume. The volume must be encrypted with a customer managed key with minimal downtime. Order the steps.",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a new volume from the encrypted snapshot in the same Availability Zone."
+        },
+        {
+          "id": "b",
+          "text": "Create a snapshot of the unencrypted volume."
+        },
+        {
+          "id": "c",
+          "text": "Stop the application, detach the old volume, and attach the new volume."
+        },
+        {
+          "id": "d",
+          "text": "Copy the snapshot with encryption enabled and the customer managed key."
+        },
+        {
+          "id": "e",
+          "text": "Verify the data and delete the old volume and snapshot."
+        }
+      ],
+      "correct": [
+        "b",
+        "d",
+        "a",
+        "c",
+        "e"
+      ],
+      "explanation": "Un volumen de EBS no se puede cifrar en el lugar. Se crea un snapshot, se copia cifrado, se crea un volumen nuevo en la misma zona y se reemplaza el original en la instancia.",
       "reference": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html"
     },
     {
       "id": "DP-141",
       "type": "ordering",
       "topic": "kms-fundamentos",
-      "question": "Order the steps of envelope encryption for a large file with AWS KMS.",
+      "question": "An application encrypts a 1 GB file with envelope encryption by using AWS KMS. Order the steps.",
       "options": [
         {
           "id": "a",
-          "text": "Call GenerateDataKey with the KMS key"
+          "text": "Remove the plaintext data key from memory."
         },
         {
           "id": "b",
-          "text": "Encrypt the file locally with the plaintext data key"
+          "text": "Call GenerateDataKey with the KMS key ID."
         },
         {
           "id": "c",
-          "text": "Discard the plaintext data key from memory"
+          "text": "Store the encrypted data key with the encrypted file."
         },
         {
           "id": "d",
-          "text": "Store the encrypted data key together with the encrypted file"
+          "text": "Encrypt the file locally with the plaintext data key."
+        },
+        {
+          "id": "e",
+          "text": "To decrypt later, call Decrypt on the encrypted data key and use the result to decrypt the file."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Para descifrar se llama a Decrypt con la data key cifrada y se usa la data key en claro localmente.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/kms.html"
+      "explanation": "KMS genera la data key; el archivo se cifra localmente; la copia en claro se descarta; la data key cifrada se guarda con el archivo; para descifrar, KMS descifra la data key.",
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html"
     },
     {
       "id": "DP-142",
@@ -1224,59 +1434,59 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "Keys in single-tenant HSMs, integrated with KMS"
+          "text": "Keys generated and stored in single-tenant HSMs in AWS, used through KMS integrations"
         },
         {
           "id": "p2",
-          "text": "Keys must remain physically outside AWS"
+          "text": "Key material generated on premises that can be deleted from AWS instantly"
         },
         {
           "id": "p3",
-          "text": "Generate key material on premises, delete it from AWS immediately"
+          "text": "Keys that never leave a key manager outside AWS"
         },
         {
           "id": "p4",
-          "text": "Decrypt the same ciphertext in two Regions"
+          "text": "The same key material available in two Regions"
         },
         {
           "id": "p5",
-          "text": "Lowest overhead for an AWS service's default encryption"
+          "text": "Keys fully managed by AWS for a service, with no key policy to maintain"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "Multi-Region key"
+          "text": "KMS key in a CloudHSM custom key store"
         },
         {
           "id": "b",
-          "text": "Key stored in Parameter Store"
+          "text": "KMS key with imported key material"
         },
         {
           "id": "c",
-          "text": "Imported key material"
+          "text": "KMS key in an external key store"
         },
         {
           "id": "d",
-          "text": "External key store (XKS)"
+          "text": "Multi-Region KMS key"
         },
         {
           "id": "e",
-          "text": "CloudHSM key store"
+          "text": "AWS managed key"
         },
         {
           "id": "f",
-          "text": "AWS managed key"
+          "text": "KMS key with automatic rotation"
         }
       ],
       "correct": {
-        "p1": "e",
-        "p2": "d",
+        "p1": "a",
+        "p2": "b",
         "p3": "c",
-        "p4": "a",
-        "p5": "f"
+        "p4": "d",
+        "p5": "e"
       },
-      "explanation": "Cada opción de KMS responde a requisitos distintos de control, ubicación y operación.",
+      "explanation": "CloudHSM custom key store para HSM de un solo inquilino en AWS; material importado para generar fuera y borrar al instante; external key store para mantener las claves fuera de AWS; claves multi-Region para el mismo material en varias Regiones; AWS managed keys cuando no se necesita control de la política.",
       "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/key-store-overview.html"
     },
     {
@@ -1287,109 +1497,128 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "WORM objects that nobody can delete for a fixed period"
+          "text": "Prevent deletion of S3 object versions for a fixed period by anyone"
         },
         {
           "id": "p2",
-          "text": "Hold objects for litigation without an end date"
+          "text": "Prevent deletion of specific S3 object versions with no end date"
         },
         {
           "id": "p3",
-          "text": "Backups that cannot be deleted after the grace period"
+          "text": "Allow a few authorized users to delete S3 object versions during the retention period"
         },
         {
           "id": "p4",
-          "text": "Reject unsigned Lambda deployment packages"
+          "text": "Prevent deletion of AWS Backup recovery points by anyone"
+        },
+        {
+          "id": "p5",
+          "text": "Reject Lambda deployments with code modified after signing"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "AWS Signer with Lambda code signing"
-        },
-        {
-          "id": "b",
-          "text": "AWS Backup Vault Lock compliance mode"
-        },
-        {
-          "id": "c",
           "text": "S3 Object Lock compliance mode"
         },
         {
+          "id": "b",
+          "text": "S3 Object Lock legal hold"
+        },
+        {
+          "id": "c",
+          "text": "S3 Object Lock governance mode"
+        },
+        {
           "id": "d",
-          "text": "S3 Transfer Acceleration"
+          "text": "AWS Backup Vault Lock in compliance mode"
         },
         {
           "id": "e",
-          "text": "S3 Object Lock legal hold"
+          "text": "Lambda code signing"
+        },
+        {
+          "id": "f",
+          "text": "S3 Versioning"
         }
       ],
       "correct": {
-        "p1": "c",
-        "p2": "e",
-        "p3": "b",
-        "p4": "a"
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d",
+        "p5": "e"
       },
-      "explanation": "Cada mecanismo aporta inmutabilidad en un ámbito distinto; Transfer Acceleration solo acelera las cargas.",
+      "explanation": "Compliance mode protege durante un período fijo para todos; el legal hold no tiene fecha de fin; governance mode permite borrar a quien tenga s3:BypassGovernanceRetention; Vault Lock en compliance mode protege los puntos de recuperación; code signing rechaza código alterado. El versionado por sí solo no impide borrar versiones.",
       "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
     },
     {
       "id": "DP-144",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-s3",
-      "question": "A bucket policy must deny any request that is not sent over HTTPS.\n\nWhich condition should the Deny statement use?",
+      "question": "A bucket policy must deny any request that is not sent over HTTPS, and must also deny HTTPS requests that use a TLS version lower than 1.2. Requests that meet both requirements must be evaluated by the other statements of the policy.\n\nWhich Deny statements meet these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "\"Bool\": {\"aws:SecureTransport\": \"true\"}"
+          "text": "One Deny with `\"Bool\": {\"aws:SecureTransport\": \"true\"}` and another Deny with `\"NumericGreaterThan\": {\"s3:TlsVersion\": \"1.2\"}`."
         },
         {
           "id": "b",
-          "text": "\"NumericLessThan\": {\"s3:TlsVersion\": \"1.0\"}"
+          "text": "One Deny with both `\"Bool\": {\"aws:SecureTransport\": \"false\"}` and `\"NumericLessThan\": {\"s3:TlsVersion\": \"1.2\"}` in the same condition block."
         },
         {
           "id": "c",
-          "text": "\"Bool\": {\"aws:SecureTransport\": \"false\"}"
+          "text": "One Deny with `\"Bool\": {\"aws:SecureTransport\": \"false\"}` and another Deny with `\"NumericLessThan\": {\"s3:TlsVersion\": \"1.2\"}`."
         },
         {
           "id": "d",
-          "text": "\"StringEquals\": {\"s3:x-amz-server-side-encryption\": \"aws:kms\"}"
+          "text": "One Allow with `\"Bool\": {\"aws:SecureTransport\": \"true\"}` and `\"NumericGreaterThanEquals\": {\"s3:TlsVersion\": \"1.2\"}`, and no Deny statements."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "aws:SecureTransport es false en solicitudes sin TLS. (Para exigir una versión mínima de TLS también existe s3:TlsVersion, pero sería NumericLessThan 1.2.)",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/s3.html"
+      "explanation": "Se necesitan dos condiciones independientes que nieguen por separado: sin HTTPS, o con TLS menor a 1.2. Dentro de un mismo bloque de condición, las claves se combinan con AND, y el Deny solo aplicaría a solicitudes HTTP con TLS antiguo, que no existen.",
+      "why_wrong": {
+        "a": "Negaría las solicitudes HTTPS válidas.",
+        "b": "Con AND en un solo bloque, el Deny solo se aplica cuando se cumplen las dos condiciones a la vez, lo que nunca pasa.",
+        "d": "Un Allow no impide que otras políticas concedan acceso por HTTP; se necesita un Deny explícito."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
     },
     {
       "id": "DP-145",
-      "type": "single",
+      "type": "scenario",
       "topic": "cifrado-ebs-rds-servicios",
-      "question": "Clients connect to an Amazon RDS for PostgreSQL database. The security team must ensure that the database rejects any connection that does not use TLS.\n\nWhat should the security engineer do?",
+      "question": "Clients connect to an Amazon RDS for PostgreSQL DB instance. The security team must ensure that the database rejects any connection that does not use SSL/TLS, regardless of how each client is configured. The application teams cannot be relied on to configure their clients correctly.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Set the rds.force_ssl parameter to 1 in the DB parameter group."
+          "text": "Modify the security group to allow only port 443 to the DB instance."
         },
         {
           "id": "b",
-          "text": "Add a security group rule that allows only port 443."
+          "text": "Set the rds.force_ssl parameter to 1 in the DB parameter group."
         },
         {
           "id": "c",
-          "text": "Enable IAM database authentication."
+          "text": "Enable encryption at rest with a customer managed KMS key."
         },
         {
           "id": "d",
-          "text": "Enable encryption at rest on the DB instance."
+          "text": "Download the RDS certificate bundle on each client."
         }
       ],
       "correct": [
-        "a"
+        "b"
       ],
-      "explanation": "rds.force_ssl (PostgreSQL) o require_secure_transport (MySQL) obligan a usar TLS en las conexiones. El cifrado en reposo no afecta al tránsito.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/encryption-best-practices/welcome.html"
+      "explanation": "rds.force_ssl en 1 hace que el servidor de PostgreSQL rechace las conexiones sin SSL/TLS, sin depender de la configuración de cada cliente.",
+      "why_wrong": {
+        "a": "El puerto no determina si la conexión usa TLS, y PostgreSQL no escucha en 443 por defecto.",
+        "c": "El cifrado en reposo no afecta las conexiones.",
+        "d": "Depende de que cada cliente lo configure, lo que no es confiable."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html"
     }
   ]
 }
