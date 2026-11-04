@@ -1619,6 +1619,40 @@
         "d": "Depende de que cada cliente lo configure, lo que no es confiable."
       },
       "reference": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html"
+    },
+    {
+      "id": "DP-146",
+      "type": "scenario",
+      "topic": "separacion-funciones-kms",
+      "question": "A company will store sensitive objects in an Amazon S3 bucket by using SSE-KMS. The operations team manages the bucket and has IAM permissions policies that allow kms:* on all KMS keys in the account. The security team must be the only group that administers the encryption key, and only the application role UploaderApp may use the key to encrypt and decrypt. Operations team members must not be able to decrypt the objects, and the company will not change the operations team's IAM policies.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a customer managed key whose key policy omits the statement that delegates access to IAM policies, grants administrative actions only to the security team role, and grants use actions only to UploaderApp."
+        },
+        {
+          "id": "b",
+          "text": "Create a customer managed key with the default key policy, and grant kms:* on the key to the security team role by using an identity-based policy."
+        },
+        {
+          "id": "c",
+          "text": "Encrypt the bucket with the AWS managed key aws/s3 and restrict the operations team through the bucket policy."
+        },
+        {
+          "id": "d",
+          "text": "Encrypt the bucket with SSE-S3 and use a bucket policy that denies s3:GetObject to the operations team."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "El acceso a una clave KMS requiere que la key policy lo permita. Si la key policy no delega en IAM, las políticas IAM del equipo de operaciones no otorgan nada, y la separación se logra con administradores sin acciones de uso y un rol de uso solo para la aplicación. Se debe mantener al menos un principal que pueda modificar la key policy.",
+      "why_wrong": {
+        "b": "La key policy por defecto delega en IAM, de modo que las políticas con kms:* del equipo de operaciones siguen permitiendo usar la clave.",
+        "c": "La clave administrada por AWS no permite editar su key policy ni asignar su administración al equipo de seguridad.",
+        "d": "SSE-S3 no usa una clave que el equipo de seguridad controle, por lo que no se cumple el requisito de administración de la clave."
+      },
+      "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
     }
   ]
 }

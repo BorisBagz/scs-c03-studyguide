@@ -673,6 +673,19 @@ S("GOV-150", "organizations-estructura",
  "C": "Depende del mismo IdP que falla, y solo puede haber una instancia de organización.",
  "D": "Expone la cuenta de administración y depende de cómo se accede a ella."},
 "https://docs.aws.amazon.com/singlesignon/latest/userguide/emergency-access.html"),
+
+S("GOV-151", "deteccion-costos",
+"A company found that attackers used compromised EC2 instances to send phishing email, which showed up only as an increase in the monthly bill. Spend varies seasonally and differs a lot across services and Regions, so a fixed dollar threshold would either miss attacks or alert constantly. A security engineer must be notified through an existing Amazon SNS topic when spend deviates unusually from its historical pattern, with the LEAST operational overhead.\n\nWhich solution meets these requirements?",
+["Create an AWS Cost Anomaly Detection monitor for AWS services and an alert subscription that publishes to the SNS topic.",
+ "Create an AWS Budgets cost budget with a fixed monthly amount and an alert at 80 percent of the actual spend.",
+ "Create a CloudWatch alarm on the EstimatedCharges billing metric with a static threshold.",
+ "Enable Amazon GuardDuty and create a rule that alerts on findings related to billing."],
+"A",
+"Cost Anomaly Detection aprende el patrón histórico de gasto y alerta con desviaciones inusuales sin definir umbrales, y las suscripciones pueden publicar en SNS.",
+{"B": "Un presupuesto con monto fijo depende de un umbral estático y alerta solo al acercarse a ese monto, no por una desviación del patrón.",
+ "C": "La alarma de EstimatedCharges también usa un umbral estático, que es lo que el enunciado descarta.",
+ "D": "GuardDuty detecta amenazas por actividad, no genera hallazgos por variaciones de facturación."},
+"https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"),
 ]
 
 if __name__ == "__main__":

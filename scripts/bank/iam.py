@@ -589,6 +589,20 @@ S("IAM-144", "sts-federacion",
  "C": "Las etiquetas de un rol son compartidas por todas sus sesiones.",
  "D": "No hay data events de STS que registren a la persona original."},
 IAMD + "id_credentials_temp_control-access_monitor.html"),
+
+M("IAM-145", "politicas-contrasena",
+"A security engineer finds that users of a company's applications can choose passwords with no minimum length. The company has no IAM users. Workforce users sign in to the AWS Management Console through IAM SAML federation with an on-premises Active Directory. Customers of a mobile app sign in through an Amazon Cognito user pool that has its own user directory.\n\nWhich actions will enforce a minimum password length for both populations? (Select TWO.)",
+["Configure the password policy in Active Directory for the workforce users.",
+ "Configure the password policy of the Amazon Cognito user pool.",
+ "Set a minimum password length in the IAM account password policy.",
+ "Attach a service control policy that denies iam:CreateLoginProfile unless the password is long enough.",
+ "Create an AWS Config rule that evaluates the IAM account password policy."],
+"AB",
+"Con federación SAML, las contraseñas las gestiona el directorio de origen, así que la política debe aplicarse en Active Directory. Los clientes se autentican contra el directorio del user pool, cuya política de contraseñas se configura en Cognito. La política de contraseñas de la cuenta de IAM solo afecta a los usuarios de IAM.",
+{"C": "La política de contraseñas de la cuenta solo se aplica a usuarios IAM, y la empresa no tiene ninguno.",
+ "D": "Las SCP no inspeccionan el valor de la contraseña, y CreateLoginProfile es para usuarios IAM.",
+ "E": "Una regla de Config solo evalúa la política de la cuenta de IAM, que no gobierna las contraseñas de estas dos poblaciones."},
+"https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html"),
 ]
 
 if __name__ == "__main__":

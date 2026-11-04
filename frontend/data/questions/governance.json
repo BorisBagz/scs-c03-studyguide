@@ -1911,6 +1911,40 @@
         "d": "Expone la cuenta de administración y depende de cómo se accede a ella."
       },
       "reference": "https://docs.aws.amazon.com/singlesignon/latest/userguide/emergency-access.html"
+    },
+    {
+      "id": "GOV-151",
+      "type": "scenario",
+      "topic": "deteccion-costos",
+      "question": "A company found that attackers used compromised EC2 instances to send phishing email, which showed up only as an increase in the monthly bill. Spend varies seasonally and differs a lot across services and Regions, so a fixed dollar threshold would either miss attacks or alert constantly. A security engineer must be notified through an existing Amazon SNS topic when spend deviates unusually from its historical pattern, with the LEAST operational overhead.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Enable Amazon GuardDuty and create a rule that alerts on findings related to billing."
+        },
+        {
+          "id": "b",
+          "text": "Create an AWS Budgets cost budget with a fixed monthly amount and an alert at 80 percent of the actual spend."
+        },
+        {
+          "id": "c",
+          "text": "Create a CloudWatch alarm on the EstimatedCharges billing metric with a static threshold."
+        },
+        {
+          "id": "d",
+          "text": "Create an AWS Cost Anomaly Detection monitor for AWS services and an alert subscription that publishes to the SNS topic."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Cost Anomaly Detection aprende el patrón histórico de gasto y alerta con desviaciones inusuales sin definir umbrales, y las suscripciones pueden publicar en SNS.",
+      "why_wrong": {
+        "a": "GuardDuty detecta amenazas por actividad, no genera hallazgos por variaciones de facturación.",
+        "b": "Un presupuesto con monto fijo depende de un umbral estático y alerta solo al acercarse a ese monto, no por una desviación del patrón.",
+        "c": "La alarma de EstimatedCharges también usa un umbral estático, que es lo que el enunciado descarta."
+      },
+      "reference": "https://docs.aws.amazon.com/cost-management/latest/userguide/manage-ad.html"
     }
   ]
 }
