@@ -1653,6 +1653,40 @@
         "d": "SSE-S3 no usa una clave que el equipo de seguridad controle, por lo que no se cumple el requisito de administración de la clave."
       },
       "reference": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    },
+    {
+      "id": "DP-147",
+      "type": "scenario",
+      "topic": "replicacion-s3-eliminaciones",
+      "question": "A company replicates a versioned S3 bucket to a bucket in another Region with a replication rule that uses a Filter element (latest schema). Delete marker replication was left disabled. A compromised administrator in the source account runs two operations: DeleteObject without a version ID on some objects, and DeleteObject with specific version IDs on others. No other protection such as Object Lock is configured on the destination.\n\nWhich statement describes the destination bucket afterward?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The permanent version deletions are replicated, but the delete markers are not."
+        },
+        {
+          "id": "b",
+          "text": "Both operations are replicated, so the destination loses the same objects and versions."
+        },
+        {
+          "id": "c",
+          "text": "The delete markers are replicated, but the permanent version deletions are not."
+        },
+        {
+          "id": "d",
+          "text": "Neither operation is replicated, so the destination keeps every object and version."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Sin replicación de delete markers (por defecto con el esquema nuevo), las eliminaciones simples no se replican. Las eliminaciones con ID de versión nunca se replican, para proteger contra borrados malintencionados. Esto no es inmutabilidad: un administrador del destino sí podría borrar los datos, para eso se usa Object Lock.",
+      "why_wrong": {
+        "a": "Es lo contrario: las eliminaciones permanentes por versión son las que nunca se replican.",
+        "b": "Las eliminaciones con ID de versión no se replican en ningún caso.",
+        "c": "Los delete markers solo se replican si se habilita esa opción en la regla."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html"
     }
   ]
 }

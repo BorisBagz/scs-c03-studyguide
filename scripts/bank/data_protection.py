@@ -613,6 +613,19 @@ S("DP-146", "separacion-funciones-kms",
  "C": "La clave administrada por AWS no permite editar su key policy ni asignar su administración al equipo de seguridad.",
  "D": "SSE-S3 no usa una clave que el equipo de seguridad controle, por lo que no se cumple el requisito de administración de la clave."},
 "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"),
+
+S("DP-147", "replicacion-s3-eliminaciones",
+"A company replicates a versioned S3 bucket to a bucket in another Region with a replication rule that uses a Filter element (latest schema). Delete marker replication was left disabled. A compromised administrator in the source account runs two operations: DeleteObject without a version ID on some objects, and DeleteObject with specific version IDs on others. No other protection such as Object Lock is configured on the destination.\n\nWhich statement describes the destination bucket afterward?",
+["Neither operation is replicated, so the destination keeps every object and version.",
+ "Both operations are replicated, so the destination loses the same objects and versions.",
+ "The delete markers are replicated, but the permanent version deletions are not.",
+ "The permanent version deletions are replicated, but the delete markers are not."],
+"A",
+"Sin replicación de delete markers (por defecto con el esquema nuevo), las eliminaciones simples no se replican. Las eliminaciones con ID de versión nunca se replican, para proteger contra borrados malintencionados. Esto no es inmutabilidad: un administrador del destino sí podría borrar los datos, para eso se usa Object Lock.",
+{"B": "Las eliminaciones con ID de versión no se replican en ningún caso.",
+ "C": "Los delete markers solo se replican si se habilita esa opción en la regla.",
+ "D": "Es lo contrario: las eliminaciones permanentes por versión son las que nunca se replican."},
+"https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication-what-is-isnot-replicated.html"),
 ]
 
 if __name__ == "__main__":

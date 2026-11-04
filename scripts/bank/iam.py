@@ -603,6 +603,19 @@ M("IAM-145", "politicas-contrasena",
  "D": "Las SCP no inspeccionan el valor de la contraseña, y CreateLoginProfile es para usuarios IAM.",
  "E": "Una regla de Config solo evalúa la política de la cuenta de IAM, que no gobierna las contraseñas de estas dos poblaciones."},
 "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_passwords_account-policy.html"),
+
+S("IAM-146", "identity-center-permission-sets",
+"A company uses AWS IAM Identity Center with 12 member accounts. A security engineer creates a permission set named AuditReadOnly that attaches the customer managed policy AuditAccess (path /security/). The policy was created only in the audit account. When the engineer assigns the permission set to a group in all 12 accounts, provisioning succeeds in the audit account and fails in the other 11. Account owners must keep managing the policy as a customer managed policy.\n\nWhich action will fix the failed assignments?",
+["Create a customer managed policy named AuditAccess with the path /security/ in each of the 11 accounts, then reprovision the permission set.",
+ "Create the customer managed policy AuditAccess in the management account and reprovision the permission set.",
+ "Replace the customer managed policy reference in the permission set with an identical inline policy.",
+ "Share the AuditAccess policy from the audit account to the other accounts by using AWS RAM."],
+"A",
+"Un permission set solo referencia la política administrada por el cliente por nombre y ruta; IAM Identity Center no la crea. La política debe existir con el mismo nombre y la misma ruta en cada cuenta donde se aprovisiona.",
+{"B": "La referencia se resuelve en cada cuenta de destino, no en la cuenta de administración.",
+ "C": "Funciona, pero elimina la política administrada por el cliente, que el enunciado exige conservar.",
+ "D": "Las políticas administradas de IAM no se comparten con AWS RAM."},
+"https://docs.aws.amazon.com/singlesignon/latest/userguide/howtocmp.html"),
 ]
 
 if __name__ == "__main__":

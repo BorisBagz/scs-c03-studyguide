@@ -667,6 +667,19 @@ S("INF-150", "waf-cognito",
  "C": "Elimina el self sign-up, que debe seguir disponible para usuarios en Francia.",
  "D": "Las NACL de las subredes del back end no controlan el tráfico hacia los endpoints del user pool, que los gestiona Cognito."},
 "https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-waf.html"),
+
+S("INF-151", "acceso-remoto-hibrido",
+"A company runs a third-party application on EC2 instances and on on-premises servers. The IT team needs SSH-style shell access only during approved maintenance windows. Outside those windows, no inbound connection to any server may be possible, and no inbound ports may be open on any security group or on-premises firewall. Shell access must be logged centrally.\n\nWhich solution meets these requirements?",
+["Register the on-premises servers as managed nodes by using a Systems Manager hybrid activation, use Session Manager, and allow ssm:StartSession only inside the windows with an aws:CurrentTime condition.",
+ "Use EC2 Instance Connect for the EC2 instances and a VPN with SSH open to the on-premises servers during the windows.",
+ "Keep SSH open in security groups and firewalls, and restrict the source to the IT team's public IP addresses.",
+ "Place a bastion host in a public subnet and allow its security group to reach the servers on port 22."],
+"A",
+"Session Manager no necesita puertos de entrada: el agente de SSM abre la conexión de salida. Un hybrid activation permite administrar los servidores locales (con el nivel de instancias avanzadas para Session Manager), y una condición de tiempo en IAM limita las sesiones a las ventanas, con registro central.",
+{"B": "EC2 Instance Connect requiere el puerto 22 abierto y no cubre los servidores locales.",
+ "C": "Mantiene puertos de entrada abiertos permanentemente, lo que el enunciado prohíbe.",
+ "D": "El bastion necesita el puerto 22 de entrada, y el bastion mismo queda expuesto."},
+"https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-hybrid-multicloud.html"),
 ]
 
 if __name__ == "__main__":

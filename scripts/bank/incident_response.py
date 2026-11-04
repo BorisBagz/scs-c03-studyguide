@@ -669,6 +669,19 @@ S("INC-150", "contencion-recuperacion",
  "C": "Object Lock impide borrar o sobrescribir, no leer.",
  "D": "Rotar una clave KMS no invalida el material de claves anterior, así que las descargas siguen funcionando."},
 "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html"),
+
+S("INC-151", "recuperacion-rds-aurora",
+"An attacker with stolen application credentials modified rows in an Amazon Aurora MySQL cluster. CloudTrail and the audit log show the first malicious change at 10:42, and the security team has contained the attacker. The cluster was created without Backtrack enabled, and automated backups with a retention period of 7 days are on. The team must restore the data to its state at 10:40 and may repoint the application afterward.\n\nWhich action should the security engineer take?",
+["Restore the cluster to a point in time at 10:40 into a new cluster, then repoint the application to the new cluster endpoints.",
+ "Run a backtrack operation on the existing cluster to 10:40.",
+ "Restore the existing cluster in place to 10:40 by using point-in-time recovery.",
+ "Create a manual snapshot of the cluster now and restore it to a new cluster."],
+"A",
+"La recuperación a un punto en el tiempo siempre crea un clúster nuevo, con endpoints nuevos, por lo que hay que redirigir la aplicación. Backtrack solo está disponible si se habilitó al crear, restaurar o clonar el clúster.",
+{"B": "Backtrack no estaba habilitado al crear el clúster, así que no se puede usar en este clúster.",
+ "C": "La restauración a un punto en el tiempo no se hace sobre el clúster existente; genera uno nuevo.",
+ "D": "Un snapshot tomado ahora contiene los datos ya alterados."},
+"https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-pitr.html"),
 ]
 
 if __name__ == "__main__":

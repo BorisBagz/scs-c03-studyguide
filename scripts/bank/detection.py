@@ -596,6 +596,19 @@ O("DET-145", "alertas-eventbridge-sns",
  "The rule's SNS topic target sends an email to the subscribed security team."],
 "Con un delegated administrator, los hallazgos de las cuentas miembro también se publican como eventos en EventBridge de la cuenta administradora. Una sola regla allí, con filtro numérico de severidad, cubre todas las cuentas.",
 "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html"),
+
+S("DET-146", "config-frecuencia-registro",
+"An AWS Config recorder in a single account uses continuous recording. A fleet of resources of one type changes dozens of times a day because of automation. For this resource type, auditors need only the configuration at the end of each day, and the company wants to reduce the number of configuration items recorded. Recording for all other resource types must remain continuous.\n\nWhich solution meets these requirements?",
+["Set the recording frequency to daily for that resource type by overriding the default recording frequency.",
+ "Keep continuous recording and add a periodic Config rule that runs every 24 hours for that resource type.",
+ "Exclude that resource type from the recorder and invoke an AWS Lambda function each night to describe the resources.",
+ "Set the recording frequency of the recorder to daily for all resource types."],
+"A",
+"AWS Config permite reemplazar la frecuencia de registro por tipo de recurso. Con registro diario se guarda un elemento de configuración con el último estado de cada 24 horas, y los demás tipos siguen en registro continuo.",
+{"B": "La regla periódica solo cambia cuándo se evalúa; el registrador continuo sigue guardando cada cambio.",
+ "C": "Excluir el tipo deja de registrarlo en Config y se pierde el historial y la evaluación de reglas.",
+ "D": "Aplica la frecuencia diaria a todos los tipos, y el requisito pide mantener continuo el resto."},
+"https://docs.aws.amazon.com/config/latest/developerguide/stop-start-recorder.html"),
 ]
 
 if __name__ == "__main__":
