@@ -5,305 +5,360 @@
       "id": "GOV-101",
       "type": "scenario",
       "topic": "organizations-estructura",
-      "question": "A company is designing a multi-account structure in AWS Organizations following the AWS Security Reference Architecture. The company wants to centralize security tooling and logs and keep the management account as restricted as possible.\n\nWhich design meets these requirements?",
+      "question": "A company is designing a multi-account structure in AWS Organizations based on the AWS Security Reference Architecture. Security tooling must be administered without using the management account. Logs from all accounts must be stored where workload and security tooling administrators cannot modify them.\n\nWhich structure meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Store logs in each workload account and grant the security team read access."
+          "text": "Run all security services in the management account, and store logs in a bucket in the same account protected by an SCP."
         },
         {
           "id": "b",
-          "text": "Use the management account as the delegated administrator for all security services and store logs there."
+          "text": "Place security services in each workload account and replicate their findings to the management account."
         },
         {
           "id": "c",
-          "text": "Create a Security OU with a Security Tooling account (delegated administrator for security services) and a Log Archive account, and run no workloads in the management account."
+          "text": "Create one Security account that is both the delegated administrator for all security services and the destination for all logs, to simplify access."
         },
         {
           "id": "d",
-          "text": "Create one account per security service in the root of the organization."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "La SRA recomienda una OU Security con cuentas de Security Tooling y Log Archive, delegar la administración de los servicios de seguridad y minimizar el uso de la cuenta de administración (que no está sujeta a SCP).",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/org-management.html"
-    },
-    {
-      "id": "GOV-102",
-      "type": "single",
-      "topic": "scp",
-      "question": "A company wants to prevent member accounts from disabling GuardDuty, stopping CloudTrail, or leaving the organization. The security team's automation role (SecurityAutomation) must still be able to manage these services.\n\nWhich SCP design meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Deny guardduty:DeleteDetector, cloudtrail:StopLogging, cloudtrail:DeleteTrail, and organizations:LeaveOrganization with a condition ArnNotLike aws:PrincipalArn for the SecurityAutomation role ARN."
-        },
-        {
-          "id": "b",
-          "text": "Deny the actions in an SCP and add an Allow statement for SecurityAutomation in the same SCP."
-        },
-        {
-          "id": "c",
-          "text": "Allow the actions only for the SecurityAutomation role in an SCP, without any Deny statements."
-        },
-        {
-          "id": "d",
-          "text": "Deny the actions in an IAM policy attached to every user in each account."
-        }
-      ],
-      "correct": [
-        "a"
-      ],
-      "explanation": "El patrón es Deny con excepción por aws:PrincipalArn. Un Allow no anula un Deny explícito, y las políticas IAM las podrían cambiar los administradores locales.",
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
-    },
-    {
-      "id": "GOV-103",
-      "type": "single",
-      "topic": "scp",
-      "question": "An SCP attached to the root denies ec2:RunInstances unless the instance type is t3.micro. A developer with AdministratorAccess in a member account cannot launch an m5.large instance, while the same action succeeds when performed by an AWS service-linked role for Auto Scaling.\n\nWhy does the service-linked role succeed?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Service-linked roles are created in the management account."
-        },
-        {
-          "id": "b",
-          "text": "AdministratorAccess is not evaluated for Auto Scaling."
-        },
-        {
-          "id": "c",
-          "text": "SCPs apply only to the IAM console, not to service APIs."
-        },
-        {
-          "id": "d",
-          "text": "SCPs do not affect service-linked roles."
+          "text": "Create a Security OU with a Security Tooling account that is the delegated administrator for security services and a Log Archive account that stores logs with restricted access."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "Las SCP no restringen a los service-linked roles ni a la cuenta de administración; sí afectan a usuarios, roles y root de las cuentas miembro.",
+      "explanation": "La SRA separa la administración de herramientas de seguridad (Security Tooling, delegated administrator) del almacenamiento de logs (Log Archive) dentro de una OU de seguridad. Así se evita usar la cuenta de administración y se protegen los logs incluso de los administradores de herramientas.",
+      "why_wrong": {
+        "a": "La cuenta de administración no está sujeta a SCPs y debe tener el mínimo uso posible.",
+        "b": "Descentraliza la administración y centraliza hallazgos en la cuenta de administración.",
+        "c": "Los administradores de herramientas podrían modificar los logs en la misma cuenta."
+      },
+      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html"
+    },
+    {
+      "id": "GOV-102",
+      "type": "scenario",
+      "topic": "scp",
+      "question": "A company wants to prevent member account administrators from disabling GuardDuty, stopping or deleting CloudTrail trails, or leaving the organization. The platform team uses a role named PlatformAdmin in every account and must keep the ability to perform these actions.\n\nWhich SCP statement meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Deny guardduty:DeleteDetector, cloudtrail:StopLogging, cloudtrail:DeleteTrail, and organizations:LeaveOrganization with a condition that excludes aws:PrincipalTag/team equal to platform."
+        },
+        {
+          "id": "b",
+          "text": "Allow guardduty:DeleteDetector, cloudtrail:StopLogging, cloudtrail:DeleteTrail, and organizations:LeaveOrganization only for the principal arn:aws:iam::*:role/PlatformAdmin, and keep FullAWSAccess attached."
+        },
+        {
+          "id": "c",
+          "text": "Deny guardduty:DeleteDetector, cloudtrail:StopLogging, cloudtrail:DeleteTrail, and organizations:LeaveOrganization with a condition that excludes aws:PrincipalArn matching arn:aws:iam::*:role/PlatformAdmin."
+        },
+        {
+          "id": "d",
+          "text": "Deny guardduty:*, cloudtrail:*, and organizations:* with a condition that excludes aws:PrincipalArn matching arn:aws:iam::*:role/PlatformAdmin."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Una SCP con Deny y una excepción por aws:PrincipalArn protege los servicios de seguridad frente a los administradores de las cuentas, mientras el rol de plataforma conserva la capacidad. La excepción por ARN no depende de valores que los administradores puedan cambiar.",
+      "why_wrong": {
+        "a": "Los administradores de las cuentas pueden etiquetar sus propios roles para cumplir la excepción.",
+        "b": "Un Allow en una SCP no niega nada a los demás si la SCP FullAWSAccess sigue adjunta.",
+        "d": "Impide también el uso normal de GuardDuty, CloudTrail y Organizations por los equipos."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_examples_general.html"
+    },
+    {
+      "id": "GOV-103",
+      "type": "scenario",
+      "topic": "scp",
+      "question": "An SCP attached to the root denies ec2:RunInstances unless the instance type is t3.micro. A developer with AdministratorAccess in a member account cannot launch larger instances, as expected. However, the account's EC2 Auto Scaling group launches m5.large instances without errors through the Auto Scaling service-linked role.\n\nWhat explains this behavior?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Auto Scaling launches instances in the management account and moves them to the member account."
+        },
+        {
+          "id": "b",
+          "text": "SCPs do not affect service-linked roles, so actions performed by the Auto Scaling service-linked role are not restricted."
+        },
+        {
+          "id": "c",
+          "text": "The condition key ec2:InstanceType is evaluated only for requests made from the console."
+        },
+        {
+          "id": "d",
+          "text": "The developer's permissions boundary overrides the SCP for Auto Scaling actions."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Las SCPs no se aplican a los service-linked roles. Las acciones que un servicio hace con su service-linked role quedan fuera del alcance de la SCP.",
+      "why_wrong": {
+        "a": "Auto Scaling lanza las instancias en la misma cuenta.",
+        "c": "La condition key se evalúa en las llamadas a la API, no solo en la consola.",
+        "d": "Un permissions boundary no anula una SCP, y el desarrollador no es quien lanza las instancias."
+      },
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
     },
     {
       "id": "GOV-104",
-      "type": "single",
+      "type": "scenario",
       "topic": "scp",
-      "question": "A company replaced the default FullAWSAccess SCP on an OU with an SCP that allows only s3:*, ec2:*, and cloudwatch:*. Accounts in a child OU can no longer use AWS Lambda, although the child OU has FullAWSAccess attached.\n\nWhat is the reason?",
+      "question": "A company replaced the FullAWSAccess SCP on an OU named Workloads with an SCP that allows only s3:*, ec2:*, and cloudwatch:*. Accounts in a child OU named Prod, under Workloads, have FullAWSAccess attached directly. Users in the Prod accounts cannot use Amazon DynamoDB, although their IAM policies allow it.\n\nWhy are the DynamoDB actions denied?",
       "options": [
         {
           "id": "a",
-          "text": "Child OUs inherit only Deny statements, not Allow statements."
+          "text": "With an allow-list strategy, an action must be allowed by an SCP at every level from the root to the account; the Workloads OU does not allow DynamoDB."
         },
         {
           "id": "b",
-          "text": "Lambda requires an SCP attached directly to the account."
+          "text": "The SCP on the Prod OU must explicitly allow dynamodb:*, because FullAWSAccess does not include newer services."
         },
         {
           "id": "c",
-          "text": "With an allow-list strategy, an action must be allowed by an SCP at every level from the root to the account; the parent OU does not allow Lambda."
+          "text": "The users need an IAM permissions boundary that allows dynamodb:*."
         },
         {
           "id": "d",
-          "text": "FullAWSAccess cannot be attached to child OUs."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "Para que una acción esté permitida, debe estar permitida en cada nivel de la jerarquía (root, cada OU y la cuenta). El nivel padre restringe a todos sus hijos.",
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
-    },
-    {
-      "id": "GOV-105",
-      "type": "single",
-      "topic": "rcp-perimetro-datos",
-      "question": "A company must ensure that its S3 buckets, KMS keys, and Secrets Manager secrets in all accounts can never be accessed by principals outside its organization, even if a developer writes a permissive resource-based policy. AWS services acting on behalf of the company must continue to work.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Use IAM Access Analyzer to detect and remove external access every day."
-        },
-        {
-          "id": "b",
-          "text": "Add an aws:PrincipalOrgID condition to every resource policy with a Config rule."
-        },
-        {
-          "id": "c",
-          "text": "Attach an SCP that denies access to principals outside the organization."
-        },
-        {
-          "id": "d",
-          "text": "Attach a resource control policy (RCP) that denies access when aws:PrincipalOrgID does not match the organization, with an exception when aws:PrincipalIsAWSService is true."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las RCP limitan los permisos máximos sobre los recursos de las cuentas, aunque la resource policy sea permisiva. Las SCP solo afectan a principales de la organización y no pueden limitar a principales externos.",
-      "reference": "https://aws.amazon.com/blogs/aws/introducing-resource-control-policies-rcps-a-new-authorization-policy"
-    },
-    {
-      "id": "GOV-106",
-      "type": "single",
-      "topic": "rcp-perimetro-datos",
-      "question": "Which statement correctly describes the difference between SCPs and RCPs?",
-      "options": [
-        {
-          "id": "a",
-          "text": "SCPs grant permissions to principals; RCPs grant permissions to resources."
-        },
-        {
-          "id": "b",
-          "text": "RCPs apply to all AWS services; SCPs apply only to S3 and KMS."
-        },
-        {
-          "id": "c",
-          "text": "SCPs limit the maximum permissions of principals in member accounts; RCPs limit the maximum permissions on resources in member accounts, regardless of who makes the request."
-        },
-        {
-          "id": "d",
-          "text": "RCPs also apply to resources in the management account."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "Ambas son guardrails (no conceden permisos). Las RCP soportan un subconjunto de servicios (como S3, STS, KMS, SQS y Secrets Manager) y, como las SCP, no afectan a la cuenta de administración.",
-      "reference": "https://aws.amazon.com/blogs/aws/introducing-resource-control-policies-rcps-a-new-authorization-policy"
-    },
-    {
-      "id": "GOV-107",
-      "type": "single",
-      "topic": "politicas-declarativas",
-      "question": "A company must ensure that no account in the organization can make AMIs or EBS snapshots public, and the configuration must persist even if new APIs are introduced that could change these settings.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Use an AWS Organizations declarative policy for EC2 that enables image block public access and snapshot block public access."
-        },
-        {
-          "id": "b",
-          "text": "Use AWS Config rules with automatic remediation."
-        },
-        {
-          "id": "c",
-          "text": "Use a tag policy on AMIs and snapshots."
-        },
-        {
-          "id": "d",
-          "text": "Use an SCP that denies ec2:ModifyImageAttribute and ec2:ModifySnapshotAttribute."
+          "text": "SCPs on child OUs are ignored when the parent OU has a custom SCP."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Las políticas declarativas fijan la configuración a nivel de servicio, por lo que se mantiene aunque aparezcan nuevas APIs y pueden mostrar mensajes de error personalizados. Una SCP sobre acciones concretas no cubre APIs nuevas.",
+      "explanation": "En la evaluación de SCPs, cada nivel de la jerarquía (raíz, cada OU y la cuenta) debe permitir la acción. Aunque Prod tenga FullAWSAccess, la OU Workloads solo permite S3, EC2 y CloudWatch, así que DynamoDB queda fuera.",
+      "why_wrong": {
+        "b": "FullAWSAccess permite todas las acciones, incluidas las de servicios nuevos.",
+        "c": "Un boundary no puede conceder lo que una SCP no permite.",
+        "d": "Las SCPs de las OUs hijas se evalúan; simplemente no pueden ampliar lo que el padre no permite."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html"
+    },
+    {
+      "id": "GOV-105",
+      "type": "scenario",
+      "topic": "rcp-perimetro-datos",
+      "question": "A company must ensure that its S3 buckets, KMS keys, and Secrets Manager secrets in all member accounts can never be accessed by principals outside the organization, even if a developer adds a bucket policy that grants access to an external account. AWS services that act on behalf of the company must keep working.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Attach an SCP that denies s3:*, kms:*, and secretsmanager:* when aws:PrincipalOrgID does not match the organization ID."
+        },
+        {
+          "id": "b",
+          "text": "Attach a permissions boundary to every role in the organization that denies access to external accounts."
+        },
+        {
+          "id": "c",
+          "text": "Enable IAM Access Analyzer and delete any policy that grants external access when a finding is generated."
+        },
+        {
+          "id": "d",
+          "text": "Attach a resource control policy (RCP) that denies access when aws:PrincipalOrgID does not match the organization, with an exception for requests where aws:PrincipalIsAWSService is true."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Una RCP limita los permisos máximos sobre los recursos de las cuentas miembro para cualquier principal, incluidos los externos. Con aws:PrincipalOrgID se niega a quien no es de la organización, y la excepción para servicios de AWS evita romper integraciones.",
+      "why_wrong": {
+        "a": "Las SCPs solo limitan a los principales de las cuentas de la organización, no a principales externos.",
+        "b": "Los boundaries limitan a los propios roles, no a principales externos que acceden a los recursos.",
+        "c": "Es detectivo: el acceso externo existe hasta que alguien elimina la política."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html"
+    },
+    {
+      "id": "GOV-106",
+      "type": "scenario",
+      "topic": "rcp-perimetro-datos",
+      "question": "An SCP in the organization denies s3:GetObject when aws:ResourceOrgID is not the company's organization. A security engineer finds that an external account (not in the organization) is still reading objects from a company bucket through a bucket policy that a developer added.\n\nWhy does the SCP not block this access, and what should the engineer use instead?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The SCP is evaluated only for the management account when it is attached to the root; attach it directly to the member account that owns the bucket."
+        },
+        {
+          "id": "b",
+          "text": "aws:ResourceOrgID is not supported in SCPs; rewrite the SCP with aws:SourceOrgID so that it applies to requests from external accounts."
+        },
+        {
+          "id": "c",
+          "text": "SCPs apply only to principals in the organization's member accounts, not to external principals; use a resource control policy on the accounts that own the buckets."
+        },
+        {
+          "id": "d",
+          "text": "Bucket policies that grant access to specific accounts override SCPs; enable S3 Block Public Access on the bucket instead."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Las SCPs limitan lo que pueden hacer los principales de las cuentas miembro. Un principal externo no está sujeto a ellas. Las RCPs limitan lo que se puede hacer sobre los recursos de las cuentas miembro, sin importar quién llama.",
+      "why_wrong": {
+        "a": "Las SCPs se aplican a las cuentas miembro, no a la cuenta de administración.",
+        "b": "aws:ResourceOrgID sí es válida; el problema es a quién se aplica la SCP.",
+        "d": "Las bucket policies no anulan SCPs, y Block Public Access no bloquea el acceso concedido a una cuenta concreta."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html"
+    },
+    {
+      "id": "GOV-107",
+      "type": "scenario",
+      "topic": "politicas-declarativas",
+      "question": "A company must ensure that no account in the organization can make AMIs or EBS snapshots public, including through APIs that AWS adds in the future. Account administrators must not be able to change the setting, and the setting must apply to new accounts automatically.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Attach an SCP that denies ec2:ModifyImageAttribute and ec2:ModifySnapshotAttribute when the launch permission group is all."
+        },
+        {
+          "id": "b",
+          "text": "Use an AWS Organizations declarative policy for EC2 that enables image block public access and snapshot block public access."
+        },
+        {
+          "id": "c",
+          "text": "Create an AWS Config rule that detects public AMIs and snapshots and makes them private with automatic remediation."
+        },
+        {
+          "id": "d",
+          "text": "Enable block public access for AMIs and snapshots in each account with a StackSet."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Las declarative policies establecen el estado de configuración del servicio en todas las cuentas del alcance, y las cuentas no lo pueden cambiar. El estado se mantiene aunque el servicio agregue APIs nuevas, porque se aplica a la configuración y no a acciones concretas.",
+      "why_wrong": {
+        "a": "Bloquea acciones concretas; una API nueva o distinta podría no quedar cubierta.",
+        "c": "Es correctivo: el recurso está público hasta que se remedia.",
+        "d": "Los administradores de cada cuenta podrían desactivar la configuración."
+      },
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html"
     },
     {
       "id": "GOV-108",
-      "type": "single",
+      "type": "multiple",
       "topic": "politicas-declarativas",
-      "question": "The security team wants all new EC2 instances in the organization to require IMDSv2 by default, block VPC internet gateway access for specific accounts, and show developers a custom error message when an action is blocked.\n\nWhich feature meets these requirements?",
+      "question": "The security team evaluates AWS Organizations declarative policies for EC2 as an alternative to SCPs for baseline configurations.\n\nWhich statements about declarative policies are correct? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "Declarative policies for EC2 in AWS Organizations."
+          "text": "They enforce a configuration state at the service level, which account administrators cannot change."
         },
         {
           "id": "b",
-          "text": "Service Catalog launch constraints."
+          "text": "They can enforce settings such as IMDS defaults, VPC Block Public Access, and Allowed AMIs across accounts."
         },
         {
           "id": "c",
-          "text": "Security Hub central configuration."
+          "text": "They grant permissions to principals in member accounts."
         },
         {
           "id": "d",
-          "text": "Tag policies."
+          "text": "They replace IAM policies, so roles in member accounts no longer need EC2 permissions to launch instances."
+        },
+        {
+          "id": "e",
+          "text": "They are evaluated only when an IAM principal calls an API, like SCPs."
+        }
+      ],
+      "correct": [
+        "a",
+        "b"
+      ],
+      "explanation": "Las declarative policies fijan el estado deseado de la configuración de un servicio (por ejemplo, valores por defecto de IMDS, VPC Block Public Access o Allowed AMIs) en las cuentas del alcance, y las cuentas no pueden modificarlo. No conceden permisos ni se basan en evaluar cada llamada.",
+      "why_wrong": {
+        "c": "No conceden permisos; definen el estado de configuración.",
+        "d": "No reemplazan IAM: los principales siguen necesitando permisos para llamar a las APIs.",
+        "e": "Se aplican al estado del servicio, no a la evaluación de cada llamada a la API."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html"
+    },
+    {
+      "id": "GOV-109",
+      "type": "scenario",
+      "topic": "acceso-root-centralizado",
+      "question": "A company has 200 member accounts, each with root user credentials (password and MFA) that must be stored and audited. The security team wants to eliminate long-term root credentials in member accounts and prevent their recovery, while keeping the ability to perform the few tasks that require root.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Enable centralized root access management for the organization in IAM, delete the root credentials of the member accounts, and use privileged root sessions from the management account or delegated administrator when needed."
+        },
+        {
+          "id": "b",
+          "text": "Store the root passwords and MFA seeds of all member accounts in Secrets Manager in the security account, with rotation every 30 days."
+        },
+        {
+          "id": "c",
+          "text": "Attach an SCP to the root OU that denies all actions when aws:PrincipalArn matches the root user of any member account."
+        },
+        {
+          "id": "d",
+          "text": "Remove the MFA devices from the member accounts' root users and rotate their passwords to random values that nobody stores."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Las políticas declarativas de EC2 cubren, entre otros, valores por defecto de IMDS, VPC Block Public Access, consola serie y Allowed AMIs, con mensajes de error personalizados.",
-      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative.html"
+      "explanation": "La administración centralizada del acceso root permite eliminar las credenciales root de las cuentas miembro y evitar su recuperación. Las tareas que requieren root se hacen con sesiones privilegiadas de corta duración (sts:AssumeRoot) desde la cuenta de administración o el delegated administrator.",
+      "why_wrong": {
+        "b": "Mantiene credenciales de largo plazo que hay que guardar y auditar.",
+        "c": "Limita al root, pero las credenciales siguen existiendo y se podrían recuperar.",
+        "d": "La contraseña sigue existiendo y se puede recuperar con el correo de la cuenta."
+      },
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user-access-management.html"
     },
     {
-      "id": "GOV-109",
-      "type": "single",
+      "id": "GOV-110",
+      "type": "scenario",
       "topic": "acceso-root-centralizado",
-      "question": "A company has 200 member accounts, each with root user credentials (password and MFA) that must be stored and audited. The security team wants to eliminate root credentials in member accounts while still being able to perform root-only tasks when needed.\n\nWhich solution meets these requirements?",
+      "question": "A developer applied an S3 bucket policy that denies all actions to all principals in a member account. Nobody can modify or delete the policy, including administrators. The organization uses centralized root access management, and the member account has no root credentials.\n\nHow should the security team remove the policy?",
       "options": [
         {
           "id": "a",
-          "text": "Create an IAM user with AdministratorAccess in each account to replace root."
+          "text": "Recover the member account's root password through the account email address, sign in as root, and delete the bucket policy."
         },
         {
           "id": "b",
-          "text": "Rotate the root passwords every 90 days with Secrets Manager."
+          "text": "Open an AWS Support case from the member account and request that AWS delete the bucket policy on the company's behalf."
         },
         {
           "id": "c",
-          "text": "Use an SCP to deny all actions of the root user and keep the credentials in a vault."
+          "text": "Detach all SCPs from the member account temporarily so that an administrator role can override the bucket policy and delete it."
         },
         {
           "id": "d",
-          "text": "Enable centralized root access management in IAM for the organization, delete the root credentials of member accounts, and perform privileged tasks through sts:AssumeRoot from the management or delegated administrator account."
+          "text": "From the management account or the delegated administrator, call sts:AssumeRoot for the member account with the task policy for unlocking S3 bucket policies, and delete the bucket policy."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "La gestión centralizada de root permite eliminar las credenciales de root de las cuentas miembro (y crear cuentas nuevas sin ellas) y ejecutar tareas privilegiadas con sesiones de root acotadas mediante sts:AssumeRoot.",
-      "reference": "https://aws.amazon.com/blogs/security/secure-root-user-access-for-member-accounts-in-aws-organizations"
-    },
-    {
-      "id": "GOV-110",
-      "type": "single",
-      "topic": "acceso-root-centralizado",
-      "question": "A developer applied an S3 bucket policy that denies all principals, including administrators. Nobody can now modify or delete the policy.\n\nHow can the security team fix this with centralized root access enabled?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Attach an SCP that allows s3:DeleteBucketPolicy."
-        },
-        {
-          "id": "b",
-          "text": "Open an AWS Support case to delete the policy."
-        },
-        {
-          "id": "c",
-          "text": "Use sts:AssumeRoot with the task policy for S3 bucket policy deletion on the member account, then delete the bucket policy."
-        },
-        {
-          "id": "d",
-          "text": "Use the management account's root user to sign in to the member account directly."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "Desbloquear una bucket policy que deniega todo es una tarea de root; con AssumeRoot se obtiene una sesión de root limitada a esa tarea. Una SCP no concede permisos.",
-      "reference": "https://docs.aws.eu/IAM/latest/UserGuide/id_root-enable-root-access.html"
+      "explanation": "sts:AssumeRoot crea una sesión root de corta duración limitada por una task policy. Una de esas políticas permite eliminar una bucket policy mal configurada que niega a todos los principales.",
+      "why_wrong": {
+        "a": "Con la administración centralizada, las credenciales se eliminaron y la recuperación está deshabilitada.",
+        "b": "Existe un mecanismo propio para esta tarea, sin pedir a AWS que modifique recursos.",
+        "c": "El Deny está en la bucket policy, no en una SCP."
+      },
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user-privileged-task.html"
     },
     {
       "id": "GOV-111",
-      "type": "single",
+      "type": "scenario",
       "topic": "control-tower",
-      "question": "A company uses AWS Control Tower. The security team wants to prevent the creation of non-compliant resources before they are deployed through CloudFormation, rather than detecting them afterwards.\n\nWhich type of control should the team enable?",
+      "question": "A company uses AWS Control Tower and deploys resources with CloudFormation. The security team wants to stop the deployment of S3 buckets without encryption before the resources are created, and does not want to block API calls made outside CloudFormation in this phase.\n\nWhich type of Control Tower control meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Elective controls implemented with Security Hub."
+          "text": "Preventive controls, which are implemented with SCPs."
         },
         {
           "id": "b",
-          "text": "Preventive controls implemented with tag policies."
+          "text": "Detective controls, which are implemented with AWS Config rules."
         },
         {
           "id": "c",
@@ -311,339 +366,399 @@
         },
         {
           "id": "d",
-          "text": "Detective controls implemented with AWS Config rules."
+          "text": "Declarative controls, which are implemented with AWS Organizations tag policies."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "Control Tower ofrece controles preventivos (SCP/RCP), detectivos (Config) y proactivos (hooks de CloudFormation que evalúan los recursos antes del despliegue).",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/control-behavior.html"
+      "explanation": "Los controles proactivos de Control Tower usan CloudFormation hooks para evaluar los recursos antes de crearlos en un stack y bloquear los que no cumplen. Solo actúan sobre despliegues con CloudFormation.",
+      "why_wrong": {
+        "a": "Las SCPs bloquean llamadas a la API en general, no solo despliegues de CloudFormation.",
+        "b": "Las reglas de Config detectan después de crear el recurso.",
+        "d": "Las tag policies estandarizan etiquetas; no evalúan el cifrado."
+      },
+      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/proactive-controls.html"
     },
     {
       "id": "GOV-112",
-      "type": "single",
+      "type": "scenario",
       "topic": "control-tower",
-      "question": "An administrator modified an SCP that AWS Control Tower created on a registered OU. Control Tower now reports drift.\n\nWhat should the administrator do?",
+      "question": "An administrator modified an SCP that AWS Control Tower created on a registered OU to add a custom restriction. Control Tower now reports drift for the OU, and the security team wants to keep the custom restriction without causing drift again.\n\nWhat should the security team do?",
       "options": [
         {
           "id": "a",
-          "text": "Repair the landing zone or re-register the OU from Control Tower, and implement custom guardrails as separate SCPs or through Control Tower instead of editing managed SCPs."
+          "text": "Ignore the drift, because Control Tower drift has no effect on governance."
         },
         {
           "id": "b",
-          "text": "Move all accounts to the root of the organization."
+          "text": "Repair the drift from Control Tower, and implement the custom restriction as a separate SCP attached to the OU."
         },
         {
           "id": "c",
-          "text": "Ignore the drift, because Control Tower fixes it automatically every hour."
+          "text": "Delete the Control Tower SCP and recreate it with the custom restriction."
         },
         {
           "id": "d",
-          "text": "Delete Control Tower and re-create the organization."
+          "text": "Move the accounts out of the OU so that Control Tower stops evaluating it."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Modificar recursos que administra Control Tower genera drift. Se repara desde Control Tower y las restricciones propias se implementan en SCPs separadas, que Control Tower no administra.",
+      "why_wrong": {
+        "a": "El drift puede impedir operaciones como el registro de cuentas o la actualización de la landing zone.",
+        "c": "Sigue modificando recursos administrados por Control Tower.",
+        "d": "Saca las cuentas de la gobernanza de Control Tower."
+      },
+      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/drift.html"
+    },
+    {
+      "id": "GOV-113",
+      "type": "scenario",
+      "topic": "control-tower",
+      "question": "A company uses AWS Control Tower and manages all infrastructure with Terraform. New accounts must be provisioned with a standard baseline (VPC configuration, IAM roles, and security service settings) defined in Terraform, through a Git-based workflow with requests stored in a repository.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "AWS Control Tower Account Factory for Terraform (AFT)."
+        },
+        {
+          "id": "b",
+          "text": "AWS Control Tower Account Factory in the console, with a CloudFormation blueprint."
+        },
+        {
+          "id": "c",
+          "text": "AWS Organizations CreateAccount API called from a Lambda function, followed by a manual Terraform run."
+        },
+        {
+          "id": "d",
+          "text": "AWS Service Catalog with a CloudFormation product for each new account."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Modificar recursos administrados por Control Tower genera drift; se corrige reparando o re-registrando. Las restricciones propias deben ir en políticas propias.",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+      "explanation": "AFT aprovisiona cuentas en Control Tower mediante un pipeline de GitOps con Terraform: las solicitudes se guardan en un repositorio y las personalizaciones se aplican con Terraform.",
+      "why_wrong": {
+        "b": "Usa la consola y blueprints de CloudFormation, no Terraform con Git.",
+        "c": "No integra la gobernanza de Control Tower y requiere pasos manuales.",
+        "d": "No usa Terraform ni el flujo de Git."
+      },
+      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/aft-overview.html"
     },
     {
-      "id": "GOV-113",
-      "type": "single",
-      "topic": "control-tower",
-      "question": "A company wants to provision new accounts with a standard baseline (VPC configuration, IAM roles, and security services) through a Terraform-based GitOps workflow integrated with AWS Control Tower.\n\nWhich solution meets this requirement?",
+      "id": "GOV-114",
+      "type": "scenario",
+      "topic": "etiquetado-gobierno",
+      "question": "The finance team requires every EC2 instance and EBS volume to be created with a CostCenter tag whose value comes from an approved list. A tag policy with enforcement for these resource types already defines the allowed values, but users still create instances without any CostCenter tag.\n\nWhat should the security engineer add?",
       "options": [
         {
           "id": "a",
-          "text": "AWS Service Catalog without Control Tower."
+          "text": "Nothing, because tag policies with enforcement require the tag to be present on creation."
         },
         {
           "id": "b",
-          "text": "CloudFormation StackSets with self-managed permissions only."
+          "text": "A tag policy with the CostCenter key marked as mandatory."
         },
         {
           "id": "c",
-          "text": "AWS Control Tower Account Factory for Terraform (AFT)."
+          "text": "An AWS Config rule that terminates instances without the tag."
         },
         {
           "id": "d",
-          "text": "AWS Organizations tag policies."
+          "text": "An SCP that denies ec2:RunInstances and ec2:CreateVolume when aws:RequestTag/CostCenter is null."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Las tag policies estandarizan claves y valores y, con enforcement, rechazan valores no permitidos, pero no exigen que la etiqueta exista. Para eso se usa una SCP que niega la creación cuando la etiqueta falta en la solicitud (condición Null).",
+      "why_wrong": {
+        "a": "Con enforcement solo se rechazan valores no conformes; no se exige la etiqueta.",
+        "b": "Las tag policies no tienen una opción para exigir la presencia de la etiqueta.",
+        "c": "Es correctivo y destructivo: las instancias llegan a ejecutarse."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
+    },
+    {
+      "id": "GOV-115",
+      "type": "scenario",
+      "topic": "firewall-manager",
+      "question": "A company must ensure that a baseline AWS WAF web ACL with AWS managed rules is applied to every Application Load Balancer in the organization, including ALBs created in the future. Application teams must be able to add their own rules, but they must not be able to remove the baseline rules.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create an AWS Config rule that detects ALBs without a web ACL and notifies the application teams."
+        },
+        {
+          "id": "b",
+          "text": "Deploy a web ACL in each account with a StackSet and associate it with each ALB from a Lambda function."
+        },
+        {
+          "id": "c",
+          "text": "Create an AWS Firewall Manager AWS WAF policy with first and last rule groups and automatic remediation, scoped to the organization."
+        },
+        {
+          "id": "d",
+          "text": "Associate one shared web ACL from the security account with all ALBs through AWS RAM."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "AFT crea y personaliza cuentas de Control Tower mediante un pipeline de Terraform.",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
-    },
-    {
-      "id": "GOV-114",
-      "type": "single",
-      "topic": "etiquetado-gobierno",
-      "question": "The finance team requires that every EC2 instance and EBS volume be created with a CostCenter tag, and that the tag values follow a standard list with consistent capitalization.\n\nWhich combination meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Use only a tag policy, which prevents the creation of untagged resources."
-        },
-        {
-          "id": "b",
-          "text": "Use AWS Config to add missing tags after the resources are created."
-        },
-        {
-          "id": "c",
-          "text": "Use only an SCP that lists the allowed values for all tags."
-        },
-        {
-          "id": "d",
-          "text": "Use a tag policy to standardize the key and allowed values (with enforcement for the resource types), and an SCP that denies ec2:RunInstances and ec2:CreateVolume when aws:RequestTag/CostCenter is null."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las tag policies estandarizan claves y valores y pueden bloquear valores no conformes, pero no exigen que el tag exista; para eso se usa una SCP con aws:RequestTag.",
-      "reference": "https://aws.amazon.com/blogs/mt/implement-aws-resource-tagging-strategy-using-aws-tag-policies-and-service-control-policies-scps"
-    },
-    {
-      "id": "GOV-115",
-      "type": "single",
-      "topic": "firewall-manager",
-      "question": "A company must ensure that a baseline AWS WAF web ACL with AWS managed rules is applied to every Application Load Balancer and API Gateway stage in all current and future accounts, while application teams can add their own rules.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create an SCP that requires a web ACL on each ALB."
-        },
-        {
-          "id": "b",
-          "text": "Create an AWS Firewall Manager WAF policy with first and last rule groups and automatic remediation, scoped to the organization."
-        },
-        {
-          "id": "c",
-          "text": "Create a CloudFormation StackSet that deploys a web ACL to each account."
-        },
-        {
-          "id": "d",
-          "text": "Use AWS Config to detect ALBs without a web ACL and notify the teams."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "Firewall Manager aplica las políticas de WAF a recursos actuales y nuevos; los grupos de reglas first/last dejan espacio para las reglas de cada equipo.",
-      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/working-with-policies"
+      "explanation": "Una política de AWS WAF en Firewall Manager crea y asocia web ACLs a los recursos del alcance, incluidos los nuevos con remediación automática. Los rule groups del principio y del final los administra Firewall Manager, y los equipos solo agregan reglas entre ellos.",
+      "why_wrong": {
+        "a": "Solo detecta.",
+        "b": "Los equipos podrían modificar o desasociar la web ACL y se necesita código propio.",
+        "d": "Las web ACLs no se comparten con RAM para asociarlas a recursos de otras cuentas."
+      },
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-policies.html"
     },
     {
       "id": "GOV-116",
-      "type": "single",
+      "type": "scenario",
       "topic": "firewall-manager",
-      "question": "A security engineer tries to configure AWS Firewall Manager, but the setup fails in several accounts.\n\nWhich prerequisites must be met? (Choose the MOST complete option.)",
+      "question": "A security engineer tries to apply AWS Firewall Manager security policies across the organization. Policies are created, but several accounts show no compliance information and no protections are applied there.\n\nWhich prerequisite is MOST likely missing in those accounts?",
       "options": [
         {
           "id": "a",
-          "text": "Each account must have its own Firewall Manager administrator."
+          "text": "The accounts do not have AWS Shield Advanced subscriptions, which Firewall Manager requires for every policy type."
         },
         {
           "id": "b",
-          "text": "The accounts must be in AWS Organizations, a Firewall Manager administrator account must be designated, and AWS Config must be enabled in the accounts and Regions."
+          "text": "AWS Config is not enabled to record the resource types that the policies cover."
         },
         {
           "id": "c",
-          "text": "Only AWS Shield Advanced must be enabled in the management account."
+          "text": "The accounts do not have their own Firewall Manager administrator account designated for their resources."
         },
         {
           "id": "d",
-          "text": "GuardDuty must be enabled in every account."
+          "text": "The accounts are not enrolled in AWS Control Tower, which Firewall Manager uses to discover resources."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Firewall Manager requiere Organizations, una cuenta administradora y AWS Config habilitado para descubrir recursos.",
-      "reference": "https://aws.amazon.com/firewall-manager/faqs"
+      "explanation": "Firewall Manager requiere que las cuentas estén en Organizations, que haya un administrador de Firewall Manager y que AWS Config registre los tipos de recursos que cubren las políticas. Sin Config, Firewall Manager no detecta los recursos.",
+      "why_wrong": {
+        "a": "Shield Advanced solo es necesario para políticas de Shield Advanced.",
+        "c": "El administrador de Firewall Manager es único para la organización (o por alcance), no uno por cuenta.",
+        "d": "Firewall Manager no requiere Control Tower."
+      },
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html"
     },
     {
       "id": "GOV-117",
-      "type": "single",
+      "type": "scenario",
       "topic": "firewall-manager",
-      "question": "The security team wants to detect and automatically remove security group rules that allow 0.0.0.0/0 on administrative ports across all accounts.\n\nWhich Firewall Manager policy type should be used?",
+      "question": "The security team wants AWS Firewall Manager to detect and automatically remove security group rules that allow 0.0.0.0/0 on administrative ports in all accounts. The team must first understand the impact before any rule is removed.\n\nWhich approach meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A security group content audit policy with automatic remediation."
+          "text": "Create a security group content audit policy with automatic remediation disabled, review the noncompliant resources, and then enable automatic remediation."
         },
         {
           "id": "b",
-          "text": "A Network Firewall policy."
+          "text": "Create a common security group policy with automatic remediation enabled from the start."
         },
         {
           "id": "c",
-          "text": "A security group common policy."
+          "text": "Create a security group usage audit policy with automatic remediation that removes unused and redundant security groups."
         },
         {
           "id": "d",
-          "text": "A Shield Advanced policy."
+          "text": "Create an AWS Firewall Manager AWS WAF policy with a rule that blocks requests to administrative ports on all resources."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Las políticas de auditoría de contenido de security groups revisan y pueden remediar reglas no permitidas. Las políticas common aplican security groups estándar a los recursos.",
-      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/working-with-policies"
+      "explanation": "Las políticas de auditoría de contenido evalúan las reglas de los security groups, y con remediación automática Firewall Manager actualiza o elimina las reglas no conformes. Firewall Manager exige crear la política sin remediación y habilitarla después de revisar el efecto.",
+      "why_wrong": {
+        "b": "Las políticas comunes aplican security groups, no auditan reglas existentes, y se activarían sin revisar.",
+        "c": "Las políticas de uso se ocupan de security groups sin uso o redundantes, no de reglas abiertas.",
+        "d": "AWS WAF filtra HTTP en recursos web; no administra security groups."
+      },
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/security-group-policies-audit.html"
     },
     {
       "id": "GOV-118",
-      "type": "single",
+      "type": "scenario",
       "topic": "iac-validacion",
-      "question": "Developers deploy infrastructure with CloudFormation. The security team wants templates to be validated in the CI pipeline against rules such as \"S3 buckets must have encryption and versioning\" before deployment, using a policy-as-code language.\n\nWhich tool should the team use?",
+      "question": "Developers deploy infrastructure with CloudFormation from a CI pipeline. The security team wants templates to be validated against company rules (for example, S3 buckets must have encryption and no public access) before deployment, and the pipeline must fail when a rule is violated. Rules must be written in a declarative policy-as-code language.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "CloudFormation drift detection."
+          "text": "Run cfn-lint in the pipeline, because it validates company security rules."
         },
         {
           "id": "b",
-          "text": "IAM Access Analyzer policy validation."
+          "text": "Use AWS Config rules to evaluate the resources after deployment."
         },
         {
           "id": "c",
-          "text": "AWS Config conformance packs."
+          "text": "Enable CloudFormation drift detection on all stacks."
         },
         {
           "id": "d",
-          "text": "AWS CloudFormation Guard (cfn-guard) with custom rules in the pipeline."
+          "text": "Run AWS CloudFormation Guard (cfn-guard) with custom rules in the pipeline."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "cfn-guard evalúa plantillas contra reglas declarativas antes del despliegue. Config y drift detection evalúan después.",
+      "explanation": "CloudFormation Guard evalúa plantillas contra reglas declarativas escritas en su DSL de policy-as-code y devuelve un resultado que puede hacer fallar el pipeline.",
+      "why_wrong": {
+        "a": "cfn-lint valida la sintaxis y las propiedades de los recursos, no las reglas de seguridad propias.",
+        "b": "Es posterior al despliegue.",
+        "c": "Drift detection compara recursos con su plantilla después del despliegue."
+      },
       "reference": "https://docs.aws.amazon.com/cfn-guard/latest/ug/what-is-guard.html"
     },
     {
       "id": "GOV-119",
-      "type": "single",
+      "type": "scenario",
       "topic": "iac-validacion",
-      "question": "A CloudFormation stack contains a production database. The security team must prevent stack updates from replacing or deleting the database, while allowing other resources in the stack to be updated.\n\nWhat should the security engineer configure?",
+      "question": "A CloudFormation stack contains a production Amazon RDS database and several other resources that developers update every week. The security team must prevent stack updates from replacing or deleting the database, while allowing updates to the other resources. The data must also be kept if someone deletes the entire stack.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A stack policy that denies Update:Replace and Update:Delete on the database logical resource, plus a DeletionPolicy of Retain or Snapshot."
+          "text": "Enable termination protection on the stack, and require a change set review before each update that touches the database."
         },
         {
           "id": "b",
-          "text": "Drift detection on the stack."
+          "text": "Attach an SCP to the account that denies rds:DeleteDBInstance and rds:ModifyDBInstance for the CloudFormation service role."
         },
         {
           "id": "c",
-          "text": "Termination protection on the stack only."
+          "text": "Add a stack policy that denies Update:Replace and Update:Delete on the database logical resource, and set its DeletionPolicy to Retain or Snapshot."
         },
         {
           "id": "d",
-          "text": "An SCP that denies cloudformation:UpdateStack."
+          "text": "Enable drift detection on the stack, and alert the security team when the database properties differ from the template."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "Una stack policy impide acciones de actualización específicas sobre recursos del stack, y DeletionPolicy Retain o Snapshot preserva la base de datos o un snapshot si se elimina el stack.",
+      "why_wrong": {
+        "a": "La protección contra terminación impide eliminar el stack, pero no los reemplazos en actualizaciones.",
+        "b": "Bloquea también eliminaciones legítimas y no evita el reemplazo con un recurso nuevo.",
+        "d": "Solo detecta."
+      },
+      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/protect-stack-resources.html"
+    },
+    {
+      "id": "GOV-120",
+      "type": "scenario",
+      "topic": "iac-validacion",
+      "question": "Developers must deploy CloudFormation stacks that create IAM roles for their applications, but the developers must not have IAM permissions themselves. They must not be able to use any other role that has IAM permissions.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Grant the developers iam:CreateRole and iam:PutRolePolicy only when iam:PermissionsBoundary equals an approved boundary policy."
+        },
+        {
+          "id": "b",
+          "text": "Use a CloudFormation service role with the required IAM permissions, and allow the developers only iam:PassRole for that specific role."
+        },
+        {
+          "id": "c",
+          "text": "Have the developers deploy the stacks from the management account with a role that has IAM permissions in member accounts."
+        },
+        {
+          "id": "d",
+          "text": "Publish the templates in AWS Service Catalog without a launch constraint, and give developers access to the portfolio."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Con un service role, CloudFormation usa los permisos del rol para crear los recursos. Los desarrolladores solo necesitan iam:PassRole para ese rol concreto, así que no tienen permisos de IAM ni pueden pasar otros roles.",
+      "why_wrong": {
+        "a": "Da permisos de IAM a los desarrolladores, aunque estén limitados.",
+        "c": "Viola el aislamiento de la cuenta de administración.",
+        "d": "Sin launch constraint, Service Catalog usa los permisos del usuario."
+      },
+      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-iam-servicerole.html"
+    },
+    {
+      "id": "GOV-121",
+      "type": "scenario",
+      "topic": "service-catalog-ram",
+      "question": "Application teams must be able to launch approved, pre-configured Amazon EMR clusters with security settings defined by the platform team. The teams must not have permissions to create EMR clusters, IAM roles, or security groups directly.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Publish the EMR template as an AWS Service Catalog product in a portfolio with a launch constraint that specifies an IAM role with the required permissions."
+        },
+        {
+          "id": "b",
+          "text": "Give the teams permissions to call cloudformation:CreateStack with the platform team's EMR template stored in a shared S3 bucket."
+        },
+        {
+          "id": "c",
+          "text": "Create a pre-configured EMR cluster in the platform account and share it with the teams' accounts through AWS RAM."
+        },
+        {
+          "id": "d",
+          "text": "Attach an SCP that allows elasticmapreduce:RunJobFlow only when the request uses the approved security configuration."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Una stack policy protege recursos concretos durante las actualizaciones; DeletionPolicy conserva el recurso si se elimina. La termination protection solo impide borrar el stack completo.",
-      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html"
+      "explanation": "Un producto de Service Catalog con launch constraint se lanza con el rol de la restricción, así que los usuarios lanzan configuraciones aprobadas sin tener permisos directos sobre los servicios subyacentes.",
+      "why_wrong": {
+        "b": "CloudFormation crearía los recursos con los permisos de los usuarios, que no tienen.",
+        "c": "Los clústeres de EMR no se comparten con RAM.",
+        "d": "Las SCPs no conceden permisos."
+      },
+      "reference": "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/constraints-launch.html"
     },
     {
-      "id": "GOV-120",
-      "type": "single",
-      "topic": "iac-validacion",
-      "question": "Developers must deploy CloudFormation stacks that create IAM roles, but they must not have IAM permissions themselves.\n\nWhich solution meets this requirement?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Run CloudFormation with the root user."
-        },
-        {
-          "id": "b",
-          "text": "Use a CloudFormation service role with the required IAM permissions and allow developers only iam:PassRole for that role and the CloudFormation actions."
-        },
-        {
-          "id": "c",
-          "text": "Use stack policies to grant IAM permissions."
-        },
-        {
-          "id": "d",
-          "text": "Grant developers iam:* and rely on code reviews."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "Con un service role, CloudFormation actúa con los permisos del rol, y el desarrollador solo necesita pasarlo (iam:PassRole). Así se separan los permisos del usuario de los del despliegue.",
-      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html"
-    },
-    {
-      "id": "GOV-121",
-      "type": "single",
+      "id": "GOV-122",
+      "type": "scenario",
       "topic": "service-catalog-ram",
-      "question": "Application teams must be able to launch approved, pre-configured EMR clusters without having permissions to create EMR, EC2, or IAM resources directly.\n\nWhich solution meets this requirement?",
+      "question": "A networking account owns the VPCs. Workload accounts must launch resources into centrally managed subnets without being able to modify the VPCs, route tables, or network ACLs. The networking team must keep full control of the network.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use an SCP that allows EMR only through the console."
+          "text": "Create VPC peering connections from each workload account to the networking account."
         },
         {
           "id": "b",
-          "text": "Share the CloudFormation template through AWS RAM."
+          "text": "Grant the workload accounts ec2:* in the networking account."
         },
         {
           "id": "c",
-          "text": "Grant the teams AdministratorAccess and monitor with CloudTrail."
+          "text": "Attach the workload VPCs to a transit gateway owned by the networking account."
         },
         {
           "id": "d",
-          "text": "Publish the EMR template as an AWS Service Catalog product in a portfolio with a launch constraint that specifies an IAM role with the required permissions."
+          "text": "Share the subnets with the workload accounts by using AWS RAM (VPC sharing)."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "Con una launch constraint, Service Catalog lanza el producto con el rol indicado; los usuarios finales solo necesitan permisos para usar el catálogo.",
-      "reference": "https://docs.aws.amazon.com/servicecatalog/latest/adminguide/catalogs_portfolios_sharing.html"
-    },
-    {
-      "id": "GOV-122",
-      "type": "single",
-      "topic": "service-catalog-ram",
-      "question": "A networking account owns the VPCs. Workload accounts must launch resources into centrally managed subnets without managing their own VPCs.\n\nWhich solution meets this requirement?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Copy the VPC to each account with CloudFormation StackSets."
-        },
-        {
-          "id": "b",
-          "text": "Share the subnets with the workload accounts using AWS RAM (VPC sharing)."
-        },
-        {
-          "id": "c",
-          "text": "Use a Service Catalog product for each subnet."
-        },
-        {
-          "id": "d",
-          "text": "Create VPC peering between each workload account and the networking account."
-        }
-      ],
-      "correct": [
-        "b"
-      ],
-      "explanation": "Con VPC sharing, la cuenta de red comparte subredes por RAM; los participantes lanzan recursos en ellas, pero no pueden modificar la VPC.",
-      "reference": "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
+      "explanation": "Con VPC sharing, el dueño comparte subnets a través de RAM; las cuentas participantes lanzan recursos en ellas pero no pueden modificar la VPC, las tablas de rutas ni las NACLs.",
+      "why_wrong": {
+        "a": "Cada cuenta seguiría teniendo y administrando su propia VPC.",
+        "b": "Les daría control total sobre la red.",
+        "c": "Cada cuenta administraría su propia VPC y su red."
+      },
+      "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html"
     },
     {
       "id": "GOV-123",
-      "type": "single",
+      "type": "scenario",
       "topic": "config-cumplimiento",
-      "question": "The security team must answer ad hoc questions such as \"Which EC2 instances in all accounts and Regions are running a specific AMI?\" using the current configuration state.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+      "question": "The security team must answer ad hoc questions such as \"Which EC2 instances in all accounts and Regions are running a specific AMI?\" without building data pipelines. AWS Config is enabled in all accounts, and an organization aggregator exists in the security account.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
@@ -651,98 +766,113 @@
         },
         {
           "id": "b",
-          "text": "Query CloudTrail Lake for RunInstances events."
+          "text": "Use Amazon Athena on the CloudTrail logs to search RunInstances events."
         },
         {
           "id": "c",
-          "text": "Use the Security Hub CSPM summary dashboard."
+          "text": "Run AWS Config advanced queries with SQL against the organization aggregator."
         },
         {
           "id": "d",
-          "text": "Use AWS Config advanced queries (SQL) against a Config aggregator."
+          "text": "Export Config snapshots to S3 and query them with Athena."
         }
       ],
       "correct": [
-        "d"
+        "c"
       ],
-      "explanation": "Las advanced queries de Config consultan el estado actual de configuración con SQL, incluso a través de un aggregator multicuenta y multirregión.",
-      "reference": "https://aws.amazon.com/config/faq/"
+      "explanation": "Las consultas avanzadas de Config usan un subconjunto de SQL sobre el estado actual de configuración, y sobre un agregador cubren todas las cuentas y Regiones sin pipelines.",
+      "why_wrong": {
+        "a": "Es un script propio por cuenta y Región.",
+        "b": "CloudTrail muestra eventos de lanzamiento, no el estado actual de las instancias.",
+        "d": "Requiere configurar exportaciones y tablas, que es un pipeline."
+      },
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/querying-AWS-resources.html"
     },
     {
       "id": "GOV-124",
-      "type": "single",
+      "type": "scenario",
       "topic": "config-cumplimiento",
-      "question": "The security team wants to write a custom AWS Config rule that checks a configuration property, without writing or maintaining a Lambda function.\n\nWhich option meets this requirement?",
+      "question": "The security team wants to write a custom AWS Config rule that checks whether a configuration property of a resource has a required value. The team does not want to write or maintain Lambda functions.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A Config custom policy rule written in AWS CloudFormation Guard syntax."
+          "text": "A Config custom Lambda rule with a Python function that evaluates the configuration item of each resource."
         },
         {
           "id": "b",
-          "text": "A Security Hub automation rule."
+          "text": "A Config custom policy rule written in AWS CloudFormation Guard syntax."
         },
         {
           "id": "c",
-          "text": "A Config custom Lambda rule."
+          "text": "A Config managed rule whose parameters are changed to check the required property and value."
         },
         {
           "id": "d",
-          "text": "An EventBridge rule with a CloudWatch alarm."
+          "text": "An EventBridge rule that matches Config configuration item change events and evaluates the property."
+        }
+      ],
+      "correct": [
+        "b"
+      ],
+      "explanation": "Las reglas de política personalizadas de Config usan sintaxis de CloudFormation Guard y se evalúan sin Lambda.",
+      "why_wrong": {
+        "a": "Requiere escribir y mantener una función.",
+        "c": "Las reglas administradas no se pueden adaptar a cualquier propiedad propia.",
+        "d": "EventBridge no evalúa conformidad."
+      },
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config_develop-rules_cfn-guard.html"
+    },
+    {
+      "id": "GOV-125",
+      "type": "scenario",
+      "topic": "security-hub-cspm",
+      "question": "A company uses Security Hub CSPM with a delegated administrator. The security team wants different standards and controls enabled in production and development accounts, applied automatically to new accounts in each OU. Member accounts must not be able to change their configuration.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Use Security Hub CSPM central configuration with configuration policies associated with each OU."
+        },
+        {
+          "id": "b",
+          "text": "Enable the standards in each account from the delegated administrator console based on the account's environment."
+        },
+        {
+          "id": "c",
+          "text": "Deploy organization conformance packs that enable the Security Hub CSPM standards for each OU."
+        },
+        {
+          "id": "d",
+          "text": "Attach an SCP that denies securityhub:BatchDisableStandards, and enable all standards in all accounts."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Las custom policy rules usan sintaxis de Guard y no requieren Lambda; las custom Lambda rules sí requieren código.",
-      "reference": "https://aws.amazon.com/about-aws/whats-new/2019/11/introducing-aws-config-conformance-packs"
-    },
-    {
-      "id": "GOV-125",
-      "type": "single",
-      "topic": "security-hub-cspm",
-      "question": "A company uses Security Hub CSPM with a delegated administrator. The security team wants different standards and controls for production and sandbox OUs, configured centrally and applied automatically to new accounts.\n\nWhat should the security engineer use?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Enable standards manually in each account."
-        },
-        {
-          "id": "b",
-          "text": "Create a separate delegated administrator for each OU."
-        },
-        {
-          "id": "c",
-          "text": "Use an SCP that enables standards per OU."
-        },
-        {
-          "id": "d",
-          "text": "Security Hub central configuration with configuration policies associated with each OU."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "La configuración central permite definir políticas (servicio, estándares y controles) y asociarlas a OUs o cuentas, heredándose a las cuentas nuevas.",
-      "reference": "https://aws.github.io/aws-security-services-best-practices/guides/security-hub-cspm/"
+      "explanation": "La configuración central permite crear políticas de configuración con estándares y controles, asociarlas a OUs o cuentas, aplicarlas a cuentas nuevas y evitar que las cuentas miembro las cambien.",
+      "why_wrong": {
+        "b": "Es manual y las cuentas nuevas quedarían sin configurar.",
+        "c": "Los conformance packs no habilitan estándares de Security Hub CSPM.",
+        "d": "Evita deshabilitar, pero no configura estándares distintos por OU."
+      },
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/central-configuration-intro.html"
     },
     {
       "id": "GOV-126",
-      "type": "single",
+      "type": "scenario",
       "topic": "security-hub-cspm",
-      "question": "A company must demonstrate alignment with PCI DSS for a set of accounts and continuously evaluate their AWS configuration against the relevant controls.\n\nWhich solution meets this requirement?",
+      "question": "A company must demonstrate alignment with PCI DSS for a set of accounts that process cardholder data and continuously evaluate their AWS configuration against the related controls. The evidence collection for auditors is handled separately.\n\nWhich solution meets the continuous evaluation requirement?",
       "options": [
         {
           "id": "a",
-          "text": "Download the AWS PCI DSS Attestation of Compliance from AWS Artifact only."
+          "text": "Download the AWS PCI DSS Attestation of Compliance from AWS Artifact every quarter and attach it to the evidence package."
         },
         {
           "id": "b",
-          "text": "Use the Well-Architected Tool with the PCI lens."
+          "text": "Enable Amazon GuardDuty with all protection plans in those accounts, and review its findings against the PCI DSS requirements."
         },
         {
           "id": "c",
-          "text": "Enable GuardDuty in those accounts."
+          "text": "Run the AWS Trusted Advisor security checks every month in those accounts and map the results to PCI DSS requirements."
         },
         {
           "id": "d",
@@ -752,47 +882,57 @@
       "correct": [
         "d"
       ],
-      "explanation": "El estándar PCI DSS de Security Hub CSPM evalúa continuamente tus recursos. El AOC de Artifact demuestra el cumplimiento de AWS, no el tuyo (modelo de responsabilidad compartida).",
-      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards.html"
+      "explanation": "El estándar PCI DSS de Security Hub CSPM evalúa de forma continua la configuración contra controles relacionados con ese marco.",
+      "why_wrong": {
+        "a": "El AOC de AWS cubre la infraestructura de AWS, no la configuración del cliente.",
+        "b": "GuardDuty detecta amenazas, no evalúa configuraciones contra un estándar.",
+        "c": "Trusted Advisor no evalúa contra PCI DSS."
+      },
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/pci-standard.html"
     },
     {
       "id": "GOV-127",
-      "type": "single",
+      "type": "scenario",
       "topic": "audit-manager-artifact",
-      "question": "An external auditor requests AWS's SOC 2 Type II report for the company's annual audit.\n\nWhere should the security engineer obtain it?",
+      "question": "An external auditor requests AWS's SOC 2 Type II report for the company's annual audit. The auditor does not have an AWS account. The company must comply with the report's confidentiality terms.\n\nWhat should the security engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "AWS Config conformance packs."
+          "text": "Generate the report with AWS Audit Manager from the evidence collected in the company's accounts, and share the assessment report."
         },
         {
           "id": "b",
-          "text": "AWS Trusted Advisor."
+          "text": "Download the report from the Security Hub CSPM compliance summary for the SOC 2 standard and share it with the auditor."
         },
         {
           "id": "c",
-          "text": "AWS Security Hub CSPM."
+          "text": "Download the report from AWS Artifact after accepting the applicable terms, and share it with the auditor according to those terms."
         },
         {
           "id": "d",
-          "text": "AWS Artifact, after accepting the applicable terms."
+          "text": "Open an AWS Support case so that AWS sends the SOC 2 Type II report directly to the auditor's email address."
         }
       ],
       "correct": [
-        "d"
+        "c"
       ],
-      "explanation": "Artifact proporciona los informes de cumplimiento de AWS (SOC, ISO, PCI) y los acuerdos.",
-      "reference": "https://aws.amazon.com/ru/artifact/faq/"
+      "explanation": "AWS Artifact ofrece los informes de cumplimiento de AWS, como SOC 2. Para descargarlos hay que aceptar sus términos, que también regulan con quién se pueden compartir.",
+      "why_wrong": {
+        "a": "Audit Manager recopila evidencia de la configuración del cliente; no genera informes de AWS.",
+        "b": "Security Hub CSPM no distribuye informes de auditoría de AWS.",
+        "d": "Los informes se obtienen en Artifact, no por soporte."
+      },
+      "reference": "https://docs.aws.amazon.com/artifact/latest/ug/what-is-aws-artifact.html"
     },
     {
       "id": "GOV-128",
-      "type": "single",
+      "type": "scenario",
       "topic": "audit-manager-artifact",
-      "question": "A healthcare company must accept the HIPAA Business Associate Addendum (BAA) for all current and future accounts in its organization.\n\nWhat should the security engineer do?",
+      "question": "A healthcare company must accept the HIPAA Business Associate Addendum (BAA) for all current and future accounts in its organization. Accepting it in each account separately is not acceptable.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Accept the BAA in each account individually."
+          "text": "Accept the BAA in each existing account with a script that calls AWS Artifact, and run the script again for each new account."
         },
         {
           "id": "b",
@@ -800,184 +940,214 @@
         },
         {
           "id": "c",
-          "text": "Request the BAA from AWS Support for each new account."
+          "text": "Enable a HIPAA-aligned standard in Security Hub CSPM through central configuration for all accounts in the organization."
         },
         {
           "id": "d",
-          "text": "Accept the BAA in the security tooling account."
+          "text": "Create an AWS Audit Manager assessment with the HIPAA framework that covers all accounts in the organization."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Un acuerdo de organización aceptado desde la cuenta de administración cubre todas las cuentas actuales y futuras.",
-      "reference": "https://aws.amazon.com/ru/artifact/faq/"
+      "explanation": "En AWS Artifact, la cuenta de administración puede aceptar acuerdos a nivel de organización, como el BAA, que se aplican a todas las cuentas actuales y futuras.",
+      "why_wrong": {
+        "a": "Es aceptar cuenta por cuenta, que no se permite, y no cubre cuentas nuevas.",
+        "c": "Evaluar controles no acepta el acuerdo legal.",
+        "d": "Audit Manager recopila evidencia; no acepta acuerdos."
+      },
+      "reference": "https://docs.aws.amazon.com/artifact/latest/ug/managing-agreements.html"
     },
     {
       "id": "GOV-129",
-      "type": "single",
+      "type": "scenario",
       "topic": "well-architected-tool",
-      "question": "The security team reviewed a critical workload against the Security pillar and fixed several high-risk issues. Management wants evidence of the improvement over time.\n\nWhat should the team use?",
+      "question": "The security team reviewed a critical workload against the Security pillar in the AWS Well-Architected Tool and fixed several high-risk issues. Management wants evidence of the improvement over time, comparing the risk counts before and after the changes.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "AWS Well-Architected Tool milestones taken before and after the improvements."
+          "text": "Save AWS Well-Architected Tool milestones before and after the improvements and compare them."
         },
         {
           "id": "b",
-          "text": "Security Hub CSPM automation rules."
+          "text": "Export the Security Hub CSPM security score for the workload accounts before and after the changes, and compare the two exports."
         },
         {
           "id": "c",
-          "text": "AWS Artifact reports."
+          "text": "Create a second workload in the Well-Architected Tool after the fixes, answer the Security pillar again, and compare both workloads."
         },
         {
           "id": "d",
-          "text": "AWS Config conformance pack history."
+          "text": "Download the AWS Artifact report that corresponds to the workload's compliance scope before and after the changes."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Los milestones de la Well-Architected Tool capturan el estado de la revisión para comparar el progreso.",
-      "reference": "https://docs.aws.amazon.com/wellarchitected/latest/userguide/intro.html"
+      "explanation": "Los milestones guardan el estado de una revisión de workload en un momento dado, lo que permite comparar los riesgos identificados antes y después de las mejoras.",
+      "why_wrong": {
+        "b": "La puntuación de Security Hub CSPM no refleja la revisión del Security pillar.",
+        "c": "Duplica la revisión en lugar de registrar su evolución.",
+        "d": "Artifact no tiene informes sobre workloads del cliente."
+      },
+      "reference": "https://docs.aws.amazon.com/wellarchitected/latest/userguide/milestones.html"
     },
     {
       "id": "GOV-130",
       "type": "multiple",
       "topic": "scp",
-      "question": "Which statements about SCPs are correct? (Select THREE.)",
+      "question": "A security engineer documents SCP behavior for the team that will manage the organization's guardrails.\n\nWhich statements about SCPs are correct? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "SCPs affect the root user of member accounts"
+          "text": "SCPs affect the root user of member accounts."
         },
         {
           "id": "b",
-          "text": "SCPs affect service-linked roles"
+          "text": "SCPs do not affect principals in the management account."
         },
         {
           "id": "c",
-          "text": "SCPs apply to principals outside the organization that access your resources"
+          "text": "SCPs never grant permissions."
         },
         {
           "id": "d",
-          "text": "An explicit Allow in an SCP overrides an explicit Deny in an IAM policy"
+          "text": "SCPs restrict principals from outside the organization that access member account resources."
         },
         {
           "id": "e",
-          "text": "SCPs do not affect the management account"
+          "text": "SCPs affect service-linked roles in member accounts."
         },
         {
           "id": "f",
-          "text": "SCPs never grant permissions"
+          "text": "An Allow in an SCP overrides an explicit Deny in a parent OU."
         }
       ],
       "correct": [
         "a",
-        "e",
-        "f"
+        "b",
+        "c"
       ],
-      "explanation": "Las SCP son límites máximos para principales de cuentas miembro (incluido root), no aplican a la cuenta de administración ni a service-linked roles, y no afectan a principales externos (para eso existen las RCP).",
+      "explanation": "Las SCPs limitan los permisos máximos de usuarios y roles de las cuentas miembro, incluido el root, pero no afectan a la cuenta de administración ni a los service-linked roles, no conceden permisos y no limitan a principales externos (para eso existen las RCPs).",
+      "why_wrong": {
+        "d": "Las SCPs no se aplican a principales externos; las RCPs sí limitan el acceso a recursos.",
+        "e": "Los service-linked roles no están sujetos a SCPs.",
+        "f": "Un Deny explícito siempre prevalece."
+      },
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
     },
     {
       "id": "GOV-131",
       "type": "multiple",
       "topic": "acceso-root-centralizado",
-      "question": "Which tasks still require root user credentials or a root session (for example, through sts:AssumeRoot)? (Select TWO.)",
+      "question": "An organization uses centralized root access management. The security team documents which tasks can be performed with a privileged root session created with sts:AssumeRoot on a member account.\n\nWhich tasks are supported by sts:AssumeRoot task policies? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "Enabling GuardDuty"
+          "text": "Unlock an SQS queue policy that denies all principals."
         },
         {
           "id": "b",
-          "text": "Unlocking an SQS queue policy that denies all principals"
+          "text": "Delete an S3 bucket policy that denies all principals."
         },
         {
           "id": "c",
-          "text": "Creating an IAM role"
+          "text": "Transfer the role of management account to the member account by using a root session."
         },
         {
           "id": "d",
-          "text": "Deleting an S3 bucket policy that denies all principals"
+          "text": "Delete the organization and all of its policies from a root session in a member account."
         },
         {
           "id": "e",
-          "text": "Changing an EC2 instance type"
+          "text": "Create an IAM user with AdministratorAccess in the member account."
         }
       ],
       "correct": [
-        "b",
-        "d"
+        "a",
+        "b"
       ],
-      "explanation": "Algunas tareas solo las puede hacer root, como eliminar políticas de bucket o de cola que deniegan a todos; AssumeRoot permite hacerlas sin credenciales permanentes de root.",
-      "reference": "https://docs.aws.eu/IAM/latest/UserGuide/id_root-enable-root-access.html"
+      "explanation": "Las task policies de sts:AssumeRoot cubren tareas concretas que requieren root, como eliminar una bucket policy o una queue policy de SQS que bloquea a todos, y administrar las credenciales root de la cuenta miembro. No dan acceso root general.",
+      "why_wrong": {
+        "c": "No es una tarea de una cuenta miembro ni está cubierta por las task policies.",
+        "d": "No es una tarea de root de una cuenta miembro.",
+        "e": "Las sesiones root privilegiadas se limitan a sus task policies y no permiten crear usuarios administradores."
+      },
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user-privileged-task.html"
     },
     {
       "id": "GOV-132",
       "type": "ordering",
       "topic": "organizations-estructura",
-      "question": "Order the steps to set up centralized security services in a new organization.",
+      "question": "A company creates a new organization and wants centralized security services managed from a Security Tooling account. Order the steps.",
       "options": [
         {
           "id": "a",
-          "text": "Create the Security OU with the Security Tooling and Log Archive accounts"
+          "text": "Enable trusted access for the security services in Organizations."
         },
         {
           "id": "b",
-          "text": "Designate the Security Tooling account as delegated administrator for the security services"
+          "text": "Create the organization with all features enabled."
         },
         {
           "id": "c",
-          "text": "Enable auto-enable for member accounts in each security service"
+          "text": "Designate the Security Tooling account as the delegated administrator for each service."
         },
         {
           "id": "d",
-          "text": "Apply SCPs that prevent member accounts from disabling the services"
+          "text": "Create the Security OU and the Security Tooling and Log Archive accounts."
+        },
+        {
+          "id": "e",
+          "text": "From the delegated administrator, enable the services and auto-enable for member accounts."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Primero la estructura, luego la delegación, la activación automática y finalmente los guardrails que protegen la configuración.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/org-management.html"
+      "explanation": "Primero se crea la organización con todas las funciones y la estructura de cuentas. El trusted access permite a los servicios operar en la organización, la designación del delegated administrator saca la administración de la cuenta de administración, y desde ahí se habilitan los servicios para todas las cuentas.",
+      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/architecture.html"
     },
     {
       "id": "GOV-133",
       "type": "ordering",
       "topic": "iac-validacion",
-      "question": "Order the stages where security controls apply in an infrastructure-as-code workflow, from earliest to latest.",
+      "question": "A company layers security controls on its infrastructure-as-code workflow. Order the stages where each control applies, from earliest to latest.",
       "options": [
         {
           "id": "a",
-          "text": "Policy-as-code checks on templates in the CI pipeline (cfn-guard)"
+          "text": "Proactive controls during stack deployment (CloudFormation hooks)."
         },
         {
           "id": "b",
-          "text": "Proactive controls that evaluate resources during deployment (CloudFormation hooks)"
+          "text": "Policy-as-code checks of the template in the pull request (CloudFormation Guard)."
         },
         {
           "id": "c",
-          "text": "Preventive guardrails that deny API calls (SCPs and RCPs)"
+          "text": "Preventive controls on the API call (SCPs)."
         },
         {
           "id": "d",
-          "text": "Detective controls on deployed resources (AWS Config rules)"
+          "text": "Change set review before execution."
+        },
+        {
+          "id": "e",
+          "text": "Detective controls after the resource exists (AWS Config rules)."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Cuanto antes se detecta, más barato es corregir; los controles detectivos son la última red de seguridad.",
-      "reference": "https://docs.aws.amazon.com/cfn-guard/latest/ug/what-is-guard.html"
+      "explanation": "Cada capa actúa en un momento distinto: revisión del código, revisión de los cambios, evaluación de CloudFormation antes de crear los recursos, bloqueo de la llamada a la API y, finalmente, detección sobre el recurso existente.",
+      "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/controls.html"
     },
     {
       "id": "GOV-134",
@@ -987,380 +1157,429 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "Service control policy (SCP)"
+          "text": "Limit the maximum permissions of principals in member accounts"
         },
         {
           "id": "p2",
-          "text": "Resource control policy (RCP)"
+          "text": "Limit the maximum permissions on resources in member accounts, including for external principals"
         },
         {
           "id": "p3",
-          "text": "Declarative policy"
+          "text": "Enforce a baseline configuration of a service that account administrators cannot change"
         },
         {
           "id": "p4",
-          "text": "Tag policy"
+          "text": "Standardize tag keys and allowed values"
         },
         {
           "id": "p5",
-          "text": "Backup policy"
+          "text": "Deploy AWS Backup plans to accounts"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "Deploy backup plans across accounts"
+          "text": "Service control policy"
         },
         {
           "id": "b",
-          "text": "Enforce a service configuration baseline such as EC2 settings"
+          "text": "Resource control policy"
         },
         {
           "id": "c",
-          "text": "Limit maximum permissions on resources in member accounts"
+          "text": "Declarative policy"
         },
         {
           "id": "d",
-          "text": "Grant administrator permissions to new accounts"
+          "text": "Tag policy"
         },
         {
           "id": "e",
-          "text": "Limit maximum permissions of principals in member accounts"
+          "text": "Backup policy"
         },
         {
           "id": "f",
-          "text": "Standardize tag keys and values"
+          "text": "AI services opt-out policy"
         }
       ],
       "correct": {
-        "p1": "e",
-        "p2": "c",
-        "p3": "b",
-        "p4": "f",
-        "p5": "a"
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d",
+        "p5": "e"
       },
-      "explanation": "Ningún tipo de política de Organizations concede permisos; todas son controles centralizados.",
+      "explanation": "Las SCPs limitan a los principales, las RCPs a los recursos, las declarative policies fijan la configuración del servicio, las tag policies estandarizan etiquetas y las backup policies despliegan planes de backup.",
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies.html"
     },
     {
       "id": "GOV-135",
       "type": "matching",
       "topic": "control-tower",
-      "question": "Match each AWS Control Tower control type with its implementation.",
+      "question": "Match each AWS Control Tower control behavior with its implementation.",
       "prompts": [
         {
           "id": "p1",
-          "text": "Preventive"
+          "text": "Block an API call before it happens in any account in the OU"
         },
         {
           "id": "p2",
-          "text": "Detective"
+          "text": "Report noncompliant resources after they are created"
         },
         {
           "id": "p3",
-          "text": "Proactive"
+          "text": "Block noncompliant resources during a CloudFormation deployment"
+        },
+        {
+          "id": "p4",
+          "text": "Block access to resources in the OU from outside the organization"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "CloudFormation hooks"
+          "text": "Service control policies"
         },
         {
           "id": "b",
-          "text": "Amazon GuardDuty findings"
-        },
-        {
-          "id": "c",
           "text": "AWS Config rules"
         },
         {
+          "id": "c",
+          "text": "CloudFormation hooks"
+        },
+        {
           "id": "d",
-          "text": "SCPs and RCPs"
+          "text": "Resource control policies"
+        },
+        {
+          "id": "e",
+          "text": "Tag policies"
         }
       ],
       "correct": {
-        "p1": "d",
-        "p2": "c",
-        "p3": "a"
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d"
       },
-      "explanation": "Control Tower implementa sus controles con SCP/RCP, reglas de Config y hooks de CloudFormation.",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/control-behavior.html"
+      "explanation": "Los controles preventivos usan SCPs (y RCPs para restringir el acceso a recursos), los detectivos usan reglas de Config y los proactivos usan CloudFormation hooks.",
+      "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/controls.html"
     },
     {
       "id": "GOV-136",
-      "type": "single",
+      "type": "scenario",
       "topic": "service-catalog-ram",
-      "question": "A company shares an AWS Private CA and transit gateway with all accounts in the organization through AWS RAM. New accounts must receive the shares automatically without accepting invitations.\n\nWhat should the security engineer do?",
+      "question": "A company shares an AWS Private CA and a transit gateway with workload accounts through AWS RAM by listing each account ID. New accounts are created every week and do not receive access until someone updates the shares. Resources must not be shared outside the organization.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Enable resource sharing with AWS Organizations in RAM and share the resources with the organization or OUs as principals."
+          "text": "Share the resources with the account IDs from a Lambda function that runs when an account is created."
         },
         {
           "id": "b",
-          "text": "Create an SCP that allows ram:AcceptResourceShareInvitation."
+          "text": "Create a copy of the CA and transit gateway in each new account."
         },
         {
           "id": "c",
-          "text": "Share the resources with each account ID and accept the invitations with a Lambda function."
+          "text": "Make the resources public so that all accounts can find them."
         },
         {
           "id": "d",
-          "text": "Copy the resources to each new account with StackSets."
-        }
-      ],
-      "correct": [
-        "a"
-      ],
-      "explanation": "Con el uso compartido habilitado con Organizations, los recursos compartidos con la organización u OUs llegan sin invitaciones y aplican a las cuentas nuevas.",
-      "reference": "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
-    },
-    {
-      "id": "GOV-137",
-      "type": "single",
-      "topic": "config-cumplimiento",
-      "question": "The security team wants AWS Config rules to evaluate resource configurations before they are created, as part of the deployment process, using the same managed rules that evaluate deployed resources.\n\nWhich feature should the team use?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Config periodic triggers."
-        },
-        {
-          "id": "b",
-          "text": "Config advanced queries."
-        },
-        {
-          "id": "c",
-          "text": "Config aggregators."
-        },
-        {
-          "id": "d",
-          "text": "AWS Config proactive evaluation mode for rules that support it."
+          "text": "Enable resource sharing with AWS Organizations in RAM, share the resources with the organization or OUs as principals, and disallow external principals."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "El modo proactivo evalúa la configuración de un recurso antes de desplegarlo (por ejemplo, desde hooks de CloudFormation), con reglas que lo soportan.",
-      "reference": "https://aws.amazon.com/config/faq/"
+      "explanation": "Al habilitar el uso compartido con Organizations, los recursos se pueden compartir con toda la organización o con OUs. Las cuentas nuevas los reciben automáticamente y no se requiere aceptar invitaciones. Deshabilitar principales externos impide compartir fuera.",
+      "why_wrong": {
+        "a": "Es código propio para algo que RAM resuelve de forma nativa.",
+        "b": "Duplica recursos y rompe la arquitectura central.",
+        "c": "Estos recursos no se pueden hacer públicos y no es aceptable."
+      },
+      "reference": "https://docs.aws.amazon.com/ram/latest/userguide/getting-started-sharing.html"
+    },
+    {
+      "id": "GOV-137",
+      "type": "scenario",
+      "topic": "config-cumplimiento",
+      "question": "The security team wants AWS Config rules to evaluate resource configurations before the resources are created, as part of a deployment pipeline, by using the same rules that already evaluate existing resources. The team does not want to rewrite the rules in another language.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Run the same rules in detective mode with a periodic trigger every hour, and fail the pipeline when a rule reports NONCOMPLIANT."
+        },
+        {
+          "id": "b",
+          "text": "Deploy the rules in an AWS Config conformance pack with automatic remediation so that noncompliant resources are fixed after creation."
+        },
+        {
+          "id": "c",
+          "text": "Use AWS Config proactive evaluation mode for the rules that support it, and call StartResourceEvaluation from the pipeline."
+        },
+        {
+          "id": "d",
+          "text": "Rewrite each rule as an SCP that denies the API calls that would create noncompliant resources in the pipeline accounts."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "El modo de evaluación proactivo de Config evalúa la configuración de un recurso antes de crearlo con las mismas reglas que lo admiten. El pipeline llama a StartResourceEvaluation y usa el resultado.",
+      "why_wrong": {
+        "a": "El modo detectivo evalúa recursos que ya existen.",
+        "b": "La remediación ocurre después de crear el recurso.",
+        "d": "Las SCPs son otro lenguaje y no evalúan configuraciones completas."
+      },
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/evaluate-config-rules.html"
     },
     {
       "id": "GOV-138",
       "type": "multiple",
       "topic": "firewall-manager",
-      "question": "Which policy types can AWS Firewall Manager apply across an organization? (Select THREE.)",
+      "question": "A company wants to centrally manage network and application protections across its organization with AWS Firewall Manager.\n\nWhich policy types can Firewall Manager apply across the organization? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "Amazon Macie discovery jobs"
-        },
-        {
-          "id": "b",
           "text": "AWS WAF policies"
         },
         {
-          "id": "c",
+          "id": "b",
           "text": "AWS Shield Advanced policies"
         },
         {
-          "id": "d",
+          "id": "c",
           "text": "AWS Network Firewall policies"
         },
         {
-          "id": "e",
-          "text": "IAM permission policies"
-        },
-        {
-          "id": "f",
-          "text": "AWS KMS key policies"
-        }
-      ],
-      "correct": [
-        "b",
-        "c",
-        "d"
-      ],
-      "explanation": "Firewall Manager gestiona WAF, Shield Advanced, security groups, Network Firewall, Route 53 Resolver DNS Firewall, NACLs y firewalls de terceros. No gestiona políticas IAM ni de KMS.",
-      "reference": "https://aws.amazon.com/firewall-manager/faqs"
-    },
-    {
-      "id": "GOV-139",
-      "type": "multiple",
-      "topic": "control-tower",
-      "question": "When an AWS Control Tower landing zone is set up, which components are created? (Select THREE.)",
-      "options": [
-        {
-          "id": "a",
-          "text": "A VPC peering connection between all accounts"
-        },
-        {
-          "id": "b",
-          "text": "A Security (foundational) OU containing those accounts"
-        },
-        {
-          "id": "c",
-          "text": "GuardDuty enabled automatically in all accounts and Regions"
-        },
-        {
           "id": "d",
-          "text": "A Log Archive account"
+          "text": "IAM permission policies attached to roles in member accounts"
         },
         {
           "id": "e",
-          "text": "An Audit account"
+          "text": "Amazon Macie sensitive data discovery jobs for S3 buckets"
         },
         {
           "id": "f",
-          "text": "An IAM user with AdministratorAccess in every account"
-        }
-      ],
-      "correct": [
-        "b",
-        "d",
-        "e"
-      ],
-      "explanation": "Control Tower crea las cuentas compartidas de Log Archive y Audit en la OU Security, además de controles obligatorios. Servicios como GuardDuty se habilitan por separado.",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
-    },
-    {
-      "id": "GOV-140",
-      "type": "multiple",
-      "topic": "rcp-perimetro-datos",
-      "question": "A company is building a data perimeter. Which controls help ensure that only trusted identities access trusted resources from expected networks? (Select THREE.)",
-      "options": [
-        {
-          "id": "a",
-          "text": "An RCP that denies access to company resources unless aws:PrincipalOrgID matches the organization"
-        },
-        {
-          "id": "b",
-          "text": "VPC endpoint policies that allow only requests to resources in the organization"
-        },
-        {
-          "id": "c",
-          "text": "AWS Artifact organization agreements"
-        },
-        {
-          "id": "d",
-          "text": "Tag policies that standardize the Owner tag"
-        },
-        {
-          "id": "e",
-          "text": "GuardDuty suppression rules for external IP addresses"
-        },
-        {
-          "id": "f",
-          "text": "An SCP that denies access to resources outside the organization unless aws:ResourceOrgID matches"
+          "text": "AWS KMS key policies for customer managed keys"
         }
       ],
       "correct": [
         "a",
         "b",
-        "f"
+        "c"
       ],
-      "explanation": "Un data perimeter combina controles de identidad (RCP con PrincipalOrgID), de recursos (SCP con ResourceOrgID) y de red (políticas de endpoints y condiciones de red).",
-      "reference": "https://aws.amazon.com/blogs/aws/introducing-resource-control-policies-rcps-a-new-authorization-policy"
+      "explanation": "Firewall Manager administra de forma central políticas de AWS WAF, Shield Advanced, security groups, Network Firewall, DNS Firewall y firewalls de terceros. No administra políticas de IAM, Macie ni KMS.",
+      "why_wrong": {
+        "d": "Las políticas de IAM se administran con IAM, SCPs u otros mecanismos.",
+        "e": "Macie se administra con su propio delegated administrator.",
+        "f": "Las key policies son de KMS."
+      },
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/working-with-policies.html"
+    },
+    {
+      "id": "GOV-139",
+      "type": "multiple",
+      "topic": "control-tower",
+      "question": "A company sets up an AWS Control Tower landing zone in a new organization.\n\nWhich components does Control Tower create during the setup? (Select THREE.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "A Security (foundational) OU for the shared accounts"
+        },
+        {
+          "id": "b",
+          "text": "A Log Archive account for centralized logs"
+        },
+        {
+          "id": "c",
+          "text": "An Audit account for security and compliance access"
+        },
+        {
+          "id": "d",
+          "text": "A transit gateway shared with all accounts"
+        },
+        {
+          "id": "e",
+          "text": "An AWS Network Firewall in each VPC"
+        },
+        {
+          "id": "f",
+          "text": "A Security Hub CSPM delegated administrator in the management account"
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "La landing zone crea una OU de seguridad con una cuenta Log Archive y una cuenta Audit (con acceso de herramientas de seguridad), además de controles y otros recursos de gobernanza. No crea redes compartidas ni firewalls.",
+      "why_wrong": {
+        "d": "Control Tower no crea redes compartidas.",
+        "e": "Control Tower no despliega Network Firewall.",
+        "f": "No designa la cuenta de administración como delegated administrator de Security Hub CSPM."
+      },
+      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/how-control-tower-works.html"
+    },
+    {
+      "id": "GOV-140",
+      "type": "multiple",
+      "topic": "rcp-perimetro-datos",
+      "question": "A company is building a data perimeter so that only trusted identities access trusted resources from expected networks.\n\nWhich controls contribute to this perimeter? (Select THREE.)",
+      "options": [
+        {
+          "id": "a",
+          "text": "An RCP that denies access to company resources unless aws:PrincipalOrgID matches the organization."
+        },
+        {
+          "id": "b",
+          "text": "VPC endpoint policies that allow access only to resources with aws:ResourceOrgID equal to the organization."
+        },
+        {
+          "id": "c",
+          "text": "An SCP that denies access to resources outside the organization with aws:ResourceOrgID."
+        },
+        {
+          "id": "d",
+          "text": "A bucket policy that allows Principal \"*\" without conditions."
+        },
+        {
+          "id": "e",
+          "text": "Disabling CloudTrail data events to reduce noise."
+        },
+        {
+          "id": "f",
+          "text": "Granting cross-account access by account ID in every resource policy."
+        }
+      ],
+      "correct": [
+        "a",
+        "b",
+        "c"
+      ],
+      "explanation": "Un perímetro de datos combina controles de identidad (RCPs con aws:PrincipalOrgID), de recursos (SCPs y endpoint policies con aws:ResourceOrgID) y de red (endpoints), de modo que solo identidades de confianza acceden a recursos de confianza.",
+      "why_wrong": {
+        "d": "Abre el bucket a cualquier principal.",
+        "e": "Reduce la visibilidad; no limita el acceso.",
+        "f": "No escala y depende de cada política, en lugar de un perímetro central."
+      },
+      "reference": "https://docs.aws.amazon.com/whitepapers/latest/building-a-data-perimeter-on-aws/building-a-data-perimeter-on-aws.html"
     },
     {
       "id": "GOV-141",
       "type": "multiple",
       "topic": "etiquetado-gobierno",
-      "question": "A company requires every new S3 bucket to have a DataClassification tag with one of three approved values. Which controls together enforce this? (Select TWO.)",
+      "question": "A company requires every new S3 bucket to have a DataClassification tag with one of three approved values: public, internal, or confidential. Buckets without the tag must not be created.\n\nWhich controls together meet these requirements? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "An AWS Config rule that adds the tag after creation"
+          "text": "A tag policy that defines the allowed values for DataClassification, with enforcement for S3 buckets."
         },
         {
           "id": "b",
-          "text": "A tag policy that defines the allowed values for DataClassification with enforcement for S3 buckets"
+          "text": "An SCP that denies s3:CreateBucket when aws:RequestTag/DataClassification is null."
         },
         {
           "id": "c",
-          "text": "An SCP that denies s3:CreateBucket when aws:RequestTag/DataClassification is null"
+          "text": "An S3 Lifecycle rule in each account that deletes buckets that do not have the DataClassification tag."
         },
         {
           "id": "d",
-          "text": "A Service Catalog TagOption"
+          "text": "An AWS Config rule that tags buckets automatically with a default value."
         },
         {
           "id": "e",
-          "text": "A GuardDuty suppression rule for untagged buckets"
+          "text": "Amazon Macie automated sensitive data discovery that assigns the DataClassification tag to each bucket based on its content."
         }
       ],
       "correct": [
-        "b",
-        "c"
+        "a",
+        "b"
       ],
-      "explanation": "La SCP exige que el tag esté presente al crear y la tag policy limita los valores permitidos. Config solo detecta después de la creación.",
-      "reference": "https://aws.amazon.com/blogs/mt/implement-aws-resource-tagging-strategy-using-aws-tag-policies-and-service-control-policies-scps"
+      "explanation": "La tag policy con enforcement rechaza valores no aprobados, y la SCP con condición Null niega crear un bucket sin la etiqueta. Juntas exigen la etiqueta y su valor.",
+      "why_wrong": {
+        "c": "Las reglas de lifecycle actúan sobre objetos, no sobre buckets.",
+        "d": "Asignar un valor por defecto no refleja la clasificación real y es posterior a la creación.",
+        "e": "Macie no etiqueta buckets ni impide crearlos."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_tag-policies.html"
     },
     {
       "id": "GOV-142",
       "type": "multiple",
       "topic": "scp",
-      "question": "A security engineer wants to introduce a new restrictive SCP without breaking production workloads. Which practices should the engineer follow? (Select TWO.)",
+      "question": "A security engineer wants to introduce a new restrictive SCP without breaking production workloads.\n\nWhich practices support a safe rollout? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "Test the SCP in the management account first"
+          "text": "Attach the SCP first to a test or policy-staging OU and validate the workloads there."
         },
         {
           "id": "b",
-          "text": "Review CloudTrail AccessDenied events after attaching the SCP"
+          "text": "Review CloudTrail for AccessDenied errors caused by the SCP after attaching it."
         },
         {
           "id": "c",
-          "text": "Remove FullAWSAccess from all OUs before testing"
+          "text": "Attach the SCP directly to the root so that all accounts are tested at once."
         },
         {
           "id": "d",
-          "text": "Attach the SCP directly to the root of the organization to see the impact quickly"
+          "text": "Remove FullAWSAccess from all OUs before attaching the new SCP."
         },
         {
           "id": "e",
-          "text": "Attach the SCP first to a test or policy-staging OU and validate workloads"
+          "text": "Attach the SCP to the management account first, because it has no workloads."
         }
       ],
       "correct": [
-        "b",
-        "e"
+        "a",
+        "b"
       ],
-      "explanation": "Las SCP se prueban en una OU de staging y se observan los AccessDenied en CloudTrail antes de ampliarlas. La cuenta de administración no está sujeta a SCP, así que no sirve para probarlas.",
+      "explanation": "Probar en una OU de staging y revisar los errores AccessDenied en CloudTrail permite detectar impactos antes de ampliar el alcance de la SCP.",
+      "why_wrong": {
+        "c": "Expone a todas las cuentas a la vez a posibles errores.",
+        "d": "Dejaría a las cuentas sin permisos.",
+        "e": "Las SCPs no afectan a la cuenta de administración, así que no prueba nada."
+      },
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
     },
     {
       "id": "GOV-143",
       "type": "ordering",
       "topic": "control-tower",
-      "question": "Order the steps of provisioning a new account with AWS Control Tower.",
+      "question": "Order the steps of provisioning a new account with AWS Control Tower Account Factory.",
       "options": [
         {
           "id": "a",
-          "text": "Request the account through Account Factory"
+          "text": "Control Tower places the account in the target OU and applies the OU's controls."
         },
         {
           "id": "b",
-          "text": "Control Tower creates the account and enrolls it in the selected OU"
+          "text": "Submit the account request with the email, name, and target OU."
         },
         {
           "id": "c",
-          "text": "Mandatory and enabled controls of the OU are applied to the account"
+          "text": "Control Tower deploys the baseline resources and configures logging to the Log Archive account."
         },
         {
           "id": "d",
-          "text": "Customizations (for example, AFT or Customizations for Control Tower) deploy the account baseline"
+          "text": "Control Tower creates the account in AWS Organizations."
+        },
+        {
+          "id": "e",
+          "text": "Administrators assign access to the account in IAM Identity Center."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Account Factory crea e inscribe la cuenta, hereda los controles de su OU y luego se aplican las personalizaciones de baseline.",
-      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/what-is-control-tower.html"
+      "explanation": "La solicitud crea la cuenta, Control Tower la ubica en la OU y aplica los controles, despliega la línea base (incluida la configuración de logs centralizados) y después se asigna el acceso.",
+      "reference": "https://docs.aws.amazon.com/controltower/latest/userguide/account-factory.html"
     },
     {
       "id": "GOV-144",
@@ -1370,61 +1589,71 @@
       "options": [
         {
           "id": "a",
-          "text": "Write the SCP and test it in a policy-staging OU"
+          "text": "Validate the workloads and review AccessDenied events in CloudTrail."
         },
         {
           "id": "b",
-          "text": "Monitor CloudTrail for unexpected AccessDenied errors"
+          "text": "Write the SCP and validate its syntax."
         },
         {
           "id": "c",
-          "text": "Attach the SCP to the target OUs in phases"
+          "text": "Attach it to the production OUs."
         },
         {
           "id": "d",
-          "text": "Continue monitoring and adjust exceptions as needed"
+          "text": "Attach it to a test or policy-staging OU."
+        },
+        {
+          "id": "e",
+          "text": "Monitor and adjust exceptions as needed."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Un despliegue gradual con monitoreo reduce el riesgo de cortar operaciones legítimas.",
+      "explanation": "Primero se escribe y valida la política, se prueba en una OU de staging, se analizan los errores, se despliega en producción y luego se monitorea.",
       "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html"
     },
     {
       "id": "GOV-145",
       "type": "ordering",
       "topic": "firewall-manager",
-      "question": "Order the steps to start using AWS Firewall Manager.",
+      "question": "Order the steps to start using AWS Firewall Manager in an organization.",
       "options": [
         {
           "id": "a",
-          "text": "Enable all features in AWS Organizations"
+          "text": "Enable AWS Config in all accounts and Regions that are in scope."
         },
         {
           "id": "b",
-          "text": "Designate a Firewall Manager administrator account"
+          "text": "Ensure that the organization has all features enabled."
         },
         {
           "id": "c",
-          "text": "Ensure AWS Config is enabled in the member accounts and Regions"
+          "text": "Create Firewall Manager policies with their scope."
         },
         {
           "id": "d",
-          "text": "Create a Firewall Manager policy with automatic remediation"
+          "text": "Designate the Firewall Manager administrator account."
+        },
+        {
+          "id": "e",
+          "text": "Review compliance and enable automatic remediation."
         }
       ],
       "correct": [
-        "a",
         "b",
+        "d",
+        "a",
         "c",
-        "d"
+        "e"
       ],
-      "explanation": "Firewall Manager necesita Organizations con todas las funciones, un administrador y AWS Config para descubrir recursos antes de aplicar políticas.",
-      "reference": "https://aws.amazon.com/firewall-manager/faqs"
+      "explanation": "Firewall Manager requiere Organizations con todas las funciones, un administrador designado y Config habilitado; luego se crean políticas y se revisa el cumplimiento antes de remediar automáticamente.",
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/fms-prereq.html"
     },
     {
       "id": "GOV-146",
@@ -1434,41 +1663,41 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "Download AWS's own compliance reports such as SOC 2"
+          "text": "Download AWS's own SOC and ISO reports"
         },
         {
           "id": "p2",
-          "text": "Collect evidence about your own controls for an audit"
+          "text": "Collect evidence continuously from the company's AWS usage for an audit framework"
         },
         {
           "id": "p3",
-          "text": "Record resource configuration history and evaluate rules"
+          "text": "Continuously evaluate configurations against a security standard"
         },
         {
           "id": "p4",
-          "text": "Score posture against standards such as CIS and PCI DSS"
+          "text": "Record configuration changes of resources over time"
         },
         {
           "id": "p5",
-          "text": "Review a workload against the pillars of the AWS framework"
+          "text": "Review a workload against the Well-Architected best practices"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "AWS Security Hub CSPM"
-        },
-        {
-          "id": "b",
-          "text": "AWS Config"
-        },
-        {
-          "id": "c",
           "text": "AWS Artifact"
         },
         {
-          "id": "d",
+          "id": "b",
           "text": "AWS Audit Manager"
+        },
+        {
+          "id": "c",
+          "text": "AWS Security Hub CSPM"
+        },
+        {
+          "id": "d",
+          "text": "AWS Config"
         },
         {
           "id": "e",
@@ -1476,17 +1705,17 @@
         },
         {
           "id": "f",
-          "text": "Amazon GuardDuty"
+          "text": "Amazon Detective"
         }
       ],
       "correct": {
-        "p1": "c",
-        "p2": "d",
-        "p3": "b",
-        "p4": "a",
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d",
         "p5": "e"
       },
-      "explanation": "Cada servicio aporta una pieza del cumplimiento; GuardDuty detecta amenazas. (Audit Manager ya no admite clientes nuevos, pero sigue siendo parte del temario.)",
+      "explanation": "Artifact entrega informes de AWS, Audit Manager recopila evidencia del cliente, Security Hub CSPM evalúa contra estándares, Config registra configuraciones y la Well-Architected Tool revisa workloads.",
       "reference": "https://docs.aws.amazon.com/audit-manager/latest/userguide/what-is.html"
     },
     {
@@ -1497,51 +1726,60 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "CloudFormation Guard"
+          "text": "Validate a template against company rules before deployment"
         },
         {
           "id": "p2",
-          "text": "CloudFormation hooks"
+          "text": "Prevent specific updates to critical resources in a stack"
         },
         {
           "id": "p3",
-          "text": "Stack policy"
+          "text": "Keep a resource or snapshot when its stack is deleted"
         },
         {
           "id": "p4",
-          "text": "Drift detection"
+          "text": "Detect differences between deployed resources and the template"
+        },
+        {
+          "id": "p5",
+          "text": "Deploy stacks to many accounts and Regions"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "Prevent updates that replace or delete critical resources"
+          "text": "CloudFormation Guard"
         },
         {
           "id": "b",
-          "text": "Evaluate resources before they are provisioned"
+          "text": "Stack policy"
         },
         {
           "id": "c",
-          "text": "Validate templates against policy-as-code rules in CI"
+          "text": "DeletionPolicy"
         },
         {
           "id": "d",
-          "text": "Encrypt stack outputs automatically"
+          "text": "Drift detection"
         },
         {
           "id": "e",
-          "text": "Detect manual changes to deployed resources"
+          "text": "StackSets"
+        },
+        {
+          "id": "f",
+          "text": "Change sets"
         }
       ],
       "correct": {
-        "p1": "c",
+        "p1": "a",
         "p2": "b",
-        "p3": "a",
-        "p4": "e"
+        "p3": "c",
+        "p4": "d",
+        "p5": "e"
       },
-      "explanation": "Cada control actúa en un momento distinto del ciclo de IaC; ninguno cifra outputs.",
-      "reference": "https://docs.aws.amazon.com/cfn-guard/latest/ug/what-is-guard.html"
+      "explanation": "Guard valida plantillas, las stack policies impiden actualizaciones, DeletionPolicy preserva recursos, drift detection compara con la plantilla y StackSets despliega en varias cuentas y Regiones. Los change sets muestran cambios antes de ejecutarlos.",
+      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/best-practices.html"
     },
     {
       "id": "GOV-148",
@@ -1551,7 +1789,7 @@
       "prompts": [
         {
           "id": "p1",
-          "text": "VPC subnets"
+          "text": "Subnets"
         },
         {
           "id": "p2",
@@ -1564,96 +1802,115 @@
         {
           "id": "p4",
           "text": "Route 53 Resolver rules"
+        },
+        {
+          "id": "p5",
+          "text": "AWS License Manager configurations"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "IAM roles"
+          "text": "Workload accounts launch resources into a central VPC"
         },
         {
           "id": "b",
-          "text": "Let workload accounts launch resources in centrally managed networks"
+          "text": "Accounts attach their VPCs to a central network hub"
         },
         {
           "id": "c",
-          "text": "Issue private certificates from a central CA in many accounts"
+          "text": "Accounts issue private certificates from a central CA"
         },
         {
           "id": "d",
-          "text": "Connect VPCs from many accounts to a central network hub"
+          "text": "Accounts forward DNS queries to on-premises resolvers"
         },
         {
           "id": "e",
-          "text": "Forward DNS queries to on-premises resolvers from many VPCs"
+          "text": "Accounts track software license usage centrally"
+        },
+        {
+          "id": "f",
+          "text": "Accounts read objects from a central bucket"
         }
       ],
       "correct": {
-        "p1": "b",
-        "p2": "d",
+        "p1": "a",
+        "p2": "b",
         "p3": "c",
-        "p4": "e"
+        "p4": "d",
+        "p5": "e"
       },
-      "explanation": "Estos recursos se comparten con RAM; los roles IAM no se comparten así, se asumen entre cuentas.",
-      "reference": "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html"
+      "explanation": "RAM comparte recursos de infraestructura central: subnets (VPC sharing), transit gateways, CAs privadas, reglas de Resolver y configuraciones de licencias. Los buckets de S3 se comparten con bucket policies, no con RAM.",
+      "reference": "https://docs.aws.amazon.com/ram/latest/userguide/shareable.html"
     },
     {
       "id": "GOV-149",
-      "type": "single",
+      "type": "scenario",
       "topic": "organizations-estructura",
-      "question": "Why does AWS recommend designating a delegated administrator account for services such as GuardDuty, Security Hub, and IAM Access Analyzer instead of managing them from the management account?",
+      "question": "A company enables GuardDuty, Security Hub CSPM, and Macie for its organization. A consultant proposes administering all three services from the management account to keep things simple. The security team rejects the proposal.\n\nWhich reason BEST supports the security team's decision?",
       "options": [
         {
           "id": "a",
-          "text": "Because delegated administrators receive a discount on the services."
+          "text": "Delegated administrators reduce the cost of the services because findings are not billed twice across accounts."
         },
         {
           "id": "b",
-          "text": "Because these services cannot be enabled in the management account."
+          "text": "The management account is not restricted by SCPs, so using a delegated administrator minimizes its use and limits who needs access to it."
         },
         {
           "id": "c",
-          "text": "Because SCPs apply only to delegated administrator accounts."
+          "text": "Security services cannot be enabled or administered from the management account of an organization."
         },
         {
           "id": "d",
-          "text": "To minimize the use of the management account, which is not restricted by SCPs and should have as few users and workloads as possible."
+          "text": "A delegated administrator is required for the services to generate findings in member accounts."
         }
       ],
       "correct": [
-        "d"
+        "b"
       ],
-      "explanation": "La cuenta de administración tiene un poder especial y no está limitada por SCP; delegar reduce su uso y su superficie de riesgo.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/org-management.html"
+      "explanation": "La cuenta de administración no está sujeta a SCPs, así que debe tener los mínimos usuarios y operaciones. Delegar la administración a una cuenta de seguridad reduce la exposición de la cuenta más privilegiada.",
+      "why_wrong": {
+        "a": "La delegación no cambia el costo de los servicios.",
+        "c": "Se pueden habilitar desde la cuenta de administración, pero no es lo recomendado.",
+        "d": "Los hallazgos se generan sin depender de la cuenta que administra."
+      },
+      "reference": "https://docs.aws.amazon.com/organizations/latest/userguide/orgs_best-practices_mgmt-acct.html"
     },
     {
       "id": "GOV-150",
-      "type": "single",
+      "type": "scenario",
       "topic": "organizations-estructura",
-      "question": "A company uses IAM Identity Center for all human access. The security team needs a way to access critical accounts if Identity Center or the external identity provider becomes unavailable.\n\nWhich solution follows best practices?",
+      "question": "A company uses IAM Identity Center with an external IdP for all human access. The security team needs a way to access critical accounts if the IdP or Identity Center is unavailable. Use of this access must be rare and immediately visible.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Share the root user password of every account with the operations team."
+          "text": "Create break-glass IAM principals in the critical accounts with strong MFA, store the credentials securely, and alert on every use."
         },
         {
           "id": "b",
-          "text": "Rely on AWS Support to grant temporary access during an outage."
+          "text": "Keep the root user credentials of each critical account in a shared password manager that the security team can open during an outage."
         },
         {
           "id": "c",
-          "text": "Create break-glass IAM principals in the critical accounts with strong MFA, store the credentials securely, and alert on any use."
+          "text": "Create a second organization instance of IAM Identity Center connected to the same external IdP as a backup sign-in path."
         },
         {
           "id": "d",
-          "text": "Disable Identity Center and use IAM users for everyone."
+          "text": "Use the management account's administrator role, through OrganizationAccountAccessRole, to access the critical accounts during an outage."
         }
       ],
       "correct": [
-        "c"
+        "a"
       ],
-      "explanation": "El acceso break-glass es un mecanismo de emergencia controlado, con MFA fuerte, credenciales protegidas y alertas ante cualquier uso; no reemplaza el acceso normal.",
-      "reference": "https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/org-management.html"
+      "explanation": "Los accesos de emergencia no dependen del IdP: principales IAM dedicados con MFA fuerte, credenciales bien custodiadas y una alerta en cada uso permiten acceder en una caída, sin que se vuelva un acceso habitual.",
+      "why_wrong": {
+        "b": "Comparte credenciales root y no hay trazabilidad individual.",
+        "c": "Depende del mismo IdP que falla, y solo puede haber una instancia de organización.",
+        "d": "Expone la cuenta de administración y depende de cómo se accede a ella."
+      },
+      "reference": "https://docs.aws.amazon.com/singlesignon/latest/userguide/emergency-access.html"
     }
   ]
 }
