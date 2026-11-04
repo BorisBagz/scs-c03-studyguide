@@ -5,185 +5,215 @@
       "id": "DET-101",
       "type": "scenario",
       "topic": "guardduty",
-      "question": "A company has 120 AWS accounts in AWS Organizations and creates new accounts every month. The security team must ensure that Amazon GuardDuty is enabled in every existing and future account and that all findings can be reviewed from a single account.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "question": "A company uses AWS Organizations and operates workloads in us-east-1 and eu-west-1. Eight months ago, the security team designated a security account as the Amazon GuardDuty delegated administrator in us-east-1 and configured auto-enable for new member accounts only.\n\nAn audit finds two gaps. Forty accounts that existed before the delegated administrator was designated do not have GuardDuty enabled in us-east-1. No GuardDuty findings exist for any account in eu-west-1. All current and future accounts must be protected in both Regions, and findings must be managed from the security account.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
       "options": [
         {
           "id": "a",
-          "text": "Use a CloudFormation StackSet that enables GuardDuty in each account and sends invitations from the security account."
+          "text": "In us-east-1, change the auto-enable setting to all accounts, and in the same console session configure the eu-west-1 organization settings from the us-east-1 delegated administrator."
         },
         {
           "id": "b",
-          "text": "Create an AWS Config rule that detects accounts without GuardDuty and invokes a Lambda function to enable it."
+          "text": "In us-east-1, change the auto-enable setting to all accounts. GuardDuty then aggregates findings from every Region into the delegated administrator's home Region automatically."
         },
         {
           "id": "c",
-          "text": "Enable GuardDuty in the management account only, because findings from member accounts are aggregated automatically."
+          "text": "Keep auto-enable for new accounts in both Regions. From the security account, send GuardDuty member invitations to the 40 existing accounts in us-east-1 and to all accounts in eu-west-1."
         },
         {
           "id": "d",
-          "text": "Designate a security account as the GuardDuty delegated administrator and turn on auto-enable for all organization accounts, in every Region that is used."
+          "text": "In us-east-1, change the auto-enable setting to all accounts. Designate the same security account as the delegated administrator in eu-west-1 and configure auto-enable for all accounts there."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "Con un administrador delegado y auto-enable, GuardDuty se activa en las cuentas nuevas y centraliza los hallazgos. GuardDuty es regional: hay que hacerlo en cada Región usada. Las invitaciones son el método antiguo para cuentas fuera de la organización.",
-      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/administrator_member_relationships.html"
+      "explanation": "GuardDuty es un servicio regional: el delegated administrator y la configuración de auto-enable se definen por Región. La opción de auto-enable para todas las cuentas (ALL) activa GuardDuty en las cuentas existentes y en las nuevas; la opción para cuentas nuevas solo afecta a las que se crean después. Por eso hay que cambiar us-east-1 a ALL y repetir la designación y el auto-enable en eu-west-1.",
+      "why_wrong": {
+        "a": "La configuración de la organización en GuardDuty es por Región; no se puede administrar eu-west-1 desde el delegated administrator de us-east-1.",
+        "b": "GuardDuty no agrega hallazgos entre Regiones; eso requiere Security Hub o una solución propia. eu-west-1 seguiría sin protección.",
+        "c": "Las invitaciones son el método para cuentas fuera de la organización y agregan trabajo manual; las cuentas futuras de eu-west-1 tampoco quedarían cubiertas si no se configura esa Región."
+      },
+      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_organizations.html"
     },
     {
       "id": "DET-102",
-      "type": "single",
+      "type": "scenario",
       "topic": "guardduty",
-      "question": "GuardDuty generates the finding UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS for a role attached to an EC2 instance.\n\nWhat does this finding indicate?",
+      "question": "GuardDuty generates the finding UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration.OutsideAWS for the role attached to a production EC2 instance. The role grants read access to a customer database export bucket. The finding shows API calls from an IP address that the company does not own.\n\nThe instance must keep running for forensic analysis. The security engineer must stop the attacker from using the credentials that were already stolen as quickly as possible.\n\nWhat should the security engineer do FIRST?",
       "options": [
         {
           "id": "a",
-          "text": "The instance metadata service is reachable from the internet through a misconfigured security group."
+          "text": "Detach the IAM role from the instance profile so that no new temporary credentials are delivered to the instance."
         },
         {
           "id": "b",
-          "text": "An IAM user created access keys from an EC2 instance and downloaded them."
+          "text": "Stop the instance so that the instance metadata service no longer serves the role's temporary credentials."
         },
         {
           "id": "c",
-          "text": "The instance is sending large volumes of data to an S3 bucket in another account."
+          "text": "Revoke the role's active sessions, which attaches a policy that denies all actions for credentials issued before the current time."
         },
         {
           "id": "d",
-          "text": "Temporary credentials that were issued to the instance through its instance profile are being used from an IP address outside AWS."
+          "text": "Rotate the access keys of the IAM role and update the instance profile with the new keys."
         }
       ],
       "correct": [
-        "d"
+        "c"
       ],
-      "explanation": "Este hallazgo indica que credenciales del instance profile se usan fuera de AWS, señal típica de robo vía SSRF/IMDS. La respuesta incluye revocar las sesiones del rol e investigar la instancia.",
-      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-format.html"
+      "explanation": "Las credenciales temporales robadas siguen siendo válidas hasta que expiran, aunque cambie la instancia o el rol. Revocar las sesiones activas agrega al rol una política inline que niega todas las acciones cuando aws:TokenIssueTime es anterior al momento de la revocación, lo que invalida de inmediato las credenciales ya emitidas sin detener la instancia.",
+      "why_wrong": {
+        "a": "Quitar el rol impide emitir credenciales nuevas, pero las ya robadas siguen funcionando hasta su expiración.",
+        "b": "Detener la instancia destruye la evidencia en memoria y no invalida las credenciales ya robadas.",
+        "d": "Los roles de IAM no tienen access keys de largo plazo; sus credenciales son temporales y no se rotan así."
+      },
+      "reference": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_revoke-sessions.html"
     },
     {
       "id": "DET-103",
-      "type": "single",
+      "type": "scenario",
       "topic": "guardduty",
-      "question": "A vulnerability scanner that the company runs from a fixed set of IP addresses causes GuardDuty to generate Recon:EC2/Portscan findings every day. The security team wants to stop seeing these findings in Security Hub and EventBridge but keep detecting port scans from other sources.\n\nWhat should the security engineer do?",
+      "question": "A company runs an approved vulnerability scanner from three fixed IP addresses. The scanner causes GuardDuty to generate Recon:EC2/Portscan findings for the scanned instances every day, and those findings page the on-call engineer through an EventBridge rule.\n\nThe scanner findings must stop paging the on-call engineer and must not appear as active findings. The findings must still be retained so that auditors can confirm that scans happened. All other finding types for the same instances, including findings that involve the scanner IP addresses, must continue to alert.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Create an EventBridge rule that drops the findings before they reach Security Hub."
+          "text": "Add the three scanner IP addresses to a GuardDuty trusted IP list in the administrator account."
         },
         {
           "id": "b",
-          "text": "Disable the Recon finding category in the GuardDuty detector settings."
+          "text": "Create a GuardDuty suppression rule that matches the Recon:EC2/Portscan finding type and the scanner IP addresses as the remote IP."
         },
         {
           "id": "c",
-          "text": "Add the scanner's IP addresses to a GuardDuty threat list."
+          "text": "Change the EventBridge rule pattern to exclude findings whose remote IP address is one of the scanner IP addresses."
         },
         {
           "id": "d",
-          "text": "Create a GuardDuty suppression rule that matches the finding type and the scanner's IP addresses."
+          "text": "Create a filter in the GuardDuty console for the scanner findings and archive matching findings manually each morning."
         }
       ],
       "correct": [
-        "d"
+        "b"
       ],
-      "explanation": "Las suppression rules archivan automáticamente los hallazgos que coinciden, y estos no se envían a Security Hub, S3, Detective ni EventBridge. Una threat list hace lo contrario (marca IPs maliciosas), y no se pueden desactivar tipos de hallazgo.",
+      "explanation": "Una suppression rule archiva automáticamente los hallazgos que coinciden con sus criterios: GuardDuty los sigue generando y guardando (consultables como archivados), pero no los envía a EventBridge ni a Security Hub. Al combinar tipo de hallazgo e IP remota, solo se suprime el ruido del escáner.",
+      "why_wrong": {
+        "a": "Con una trusted IP list, GuardDuty no genera hallazgos de esas IPs para ningún tipo, así que no queda registro para auditoría y se pierden otras alertas que involucren esas IPs.",
+        "c": "El hallazgo seguiría apareciendo como activo en GuardDuty y en Security Hub; solo se evita la notificación.",
+        "d": "Es manual y los hallazgos ya habrían disparado la notificación por EventBridge antes de archivarlos."
+      },
       "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/findings_suppression-rule.html"
     },
     {
       "id": "DET-104",
-      "type": "single",
+      "type": "scenario",
       "topic": "guardduty",
-      "question": "A company wants GuardDuty to scan EBS volumes for malware when GuardDuty detects suspicious behavior on an EC2 instance. The company does not want to install agents on the instances.\n\nWhich feature should the security engineer enable?",
+      "question": "A company wants Amazon GuardDuty to scan the EBS volumes of an EC2 instance for malware automatically when GuardDuty detects behavior that indicates possible malware on that instance. The company cannot install agents on the instances.\n\nThe forensic team wants a copy of the scanned volumes only when malware is detected. When no malware is detected, no snapshots should remain after the scan.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
       "options": [
         {
           "id": "a",
-          "text": "GuardDuty Malware Protection for EC2 with GuardDuty-initiated scans."
+          "text": "Enable GuardDuty Malware Protection for EC2 with GuardDuty-initiated scans, and enable the option to retain scanned snapshots when malware is detected."
         },
         {
           "id": "b",
-          "text": "Amazon Macie automated sensitive data discovery."
+          "text": "Enable Amazon Inspector agentless scanning for EC2 and create EBS snapshots with AWS Backup when Inspector reports a critical finding."
         },
         {
           "id": "c",
-          "text": "GuardDuty Runtime Monitoring for EC2."
+          "text": "Create an EventBridge rule for GuardDuty findings that invokes a Lambda function to start an on-demand malware scan and then delete the snapshots when the scan result is clean."
         },
         {
           "id": "d",
-          "text": "Amazon Inspector agentless scanning."
+          "text": "Enable GuardDuty Runtime Monitoring for EC2 and configure it to create EBS snapshots when it detects a malicious process."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Malware Protection for EC2 hace snapshots de los volúmenes EBS y los analiza sin agente cuando un hallazgo lo dispara. Runtime Monitoring requiere un agente; Inspector busca vulnerabilidades, no malware activo.",
-      "reference": "https://aws.amazon.com/blogs/security/navigating-amazon-guardduty-protection-plans-and-extended-threat-detection"
+      "explanation": "Malware Protection for EC2 con escaneo iniciado por GuardDuty se dispara solo cuando GuardDuty genera un hallazgo que sugiere malware en la instancia, sin agentes. GuardDuty crea los snapshots, escanea y los borra al terminar; la opción de retención de snapshots conserva la copia solo cuando se detecta malware.",
+      "why_wrong": {
+        "b": "Inspector detecta vulnerabilidades de software, no malware, y AWS Backup no reacciona a ese tipo de hallazgo.",
+        "c": "Funciona, pero reimplementa con código lo que GuardDuty ya hace de forma nativa; no es el menor overhead.",
+        "d": "Runtime Monitoring requiere un agente de seguridad en la instancia y no crea snapshots de EBS."
+      },
+      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/malware-protection.html"
     },
     {
       "id": "DET-105",
-      "type": "single",
+      "type": "scenario",
       "topic": "guardduty",
-      "question": "An application lets customers upload files to an S3 bucket. The security team must scan every new object for malware before downstream processing and tag infected objects automatically.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "question": "Customers upload files to an S3 bucket. The company enabled GuardDuty Malware Protection for S3 on the bucket with tagging of scanned objects. A downstream processing role reads objects from the bucket.\n\nThe processing role must never read an object before its scan has completed, and must never read an object in which malware was found. Objects that are still being scanned must not be readable by the processing role. Uploads must continue to work without changes.\n\nWhich bucket policy statement meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Enable GuardDuty Malware Protection for S3 on the bucket and use the scan result tags to control processing."
+          "text": "Deny s3:GetObject to the processing role when the s3:ExistingObjectTag/GuardDutyMalwareScanStatus condition key equals THREATS_FOUND."
         },
         {
           "id": "b",
-          "text": "Enable GuardDuty S3 Protection, which analyzes CloudTrail S3 data events."
+          "text": "Deny s3:PutObject to all principals unless the object is uploaded with the GuardDutyMalwareScanStatus tag set to NO_THREATS_FOUND."
         },
         {
           "id": "c",
-          "text": "Use Amazon Macie with a custom data identifier that detects malware signatures."
+          "text": "Allow s3:GetObject to the processing role with the StringEqualsIfExists operator on s3:ExistingObjectTag/GuardDutyMalwareScanStatus set to NO_THREATS_FOUND."
         },
         {
           "id": "d",
-          "text": "Configure an S3 event notification that invokes a Lambda function running an open-source antivirus engine."
+          "text": "Deny s3:GetObject to the processing role when the s3:ExistingObjectTag/GuardDutyMalwareScanStatus condition key does not equal NO_THREATS_FOUND."
         }
       ],
       "correct": [
-        "a"
+        "d"
       ],
-      "explanation": "Malware Protection for S3 analiza los objetos nuevos y puede etiquetarlos con el resultado. S3 Protection analiza actividad de API, no el contenido; Macie busca datos sensibles. La opción con Lambda funciona pero implica más operación.",
-      "reference": "https://aws.amazon.com/blogs/security/navigating-amazon-guardduty-protection-plans-and-extended-threat-detection"
+      "explanation": "Mientras el escaneo no termina, el objeto no tiene la etiqueta de resultado. Un Deny con StringNotEquals se aplica cuando la etiqueta falta o tiene cualquier valor distinto de NO_THREATS_FOUND, así que el rol solo lee objetos escaneados y limpios.",
+      "why_wrong": {
+        "a": "Los objetos aún sin escanear no tienen la etiqueta, así que el Deny no se aplica y el rol podría leerlos antes del resultado.",
+        "b": "La etiqueta la agrega GuardDuty después de escanear; exigirla al subir rompe las cargas de los clientes.",
+        "c": "Con IfExists, la condición es verdadera cuando la etiqueta no existe, así que el rol podría leer objetos aún no escaneados."
+      },
+      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/gdu-malware-protection-s3.html"
     },
     {
       "id": "DET-106",
-      "type": "single",
+      "type": "scenario",
       "topic": "guardduty",
-      "question": "A security engineer notices a GuardDuty finding with the type AttackSequence:IAM/CompromisedCredentials and Critical severity.\n\nWhat generated this finding?",
+      "question": "A security team uses Amazon GuardDuty in all accounts with S3 Protection enabled. Analysts spend hours manually correlating individual findings, such as anomalous IAM behavior followed by unusual S3 data access, to decide whether they represent a single attack.\n\nThe team wants GuardDuty itself to identify multistage attacks that span several data sources and to produce one critical finding that summarizes the sequence. The team does not want to build or maintain correlation logic.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "GuardDuty Extended Threat Detection, which correlates multiple signals and findings into a multistage attack sequence."
+          "text": "Enable Amazon Detective and use its finding groups to generate a new critical finding for each correlated attack."
         },
         {
           "id": "b",
-          "text": "Amazon Detective after a finding group was created."
+          "text": "Send GuardDuty findings to Amazon Security Lake and schedule Amazon Athena queries that join findings by principal and time window."
         },
         {
           "id": "c",
-          "text": "A custom threat list that the security team uploaded."
+          "text": "Use GuardDuty Extended Threat Detection, which is available in GuardDuty accounts and generates AttackSequence findings for correlated multistage activity."
         },
         {
           "id": "d",
-          "text": "An AWS Security Hub automation rule that raised the severity of several GuardDuty findings."
+          "text": "Enable CloudTrail Insights on the organization trail so that unusual API activity is combined with GuardDuty findings."
         }
       ],
       "correct": [
-        "a"
+        "c"
       ],
-      "explanation": "Extended Threat Detection correlaciona señales y hallazgos a lo largo del tiempo y genera hallazgos de secuencia de ataque con severidad Critical.",
-      "reference": "https://aws.amazon.com/blogs/security/navigating-amazon-guardduty-protection-plans-and-extended-threat-detection"
+      "explanation": "Extended Threat Detection correlaciona señales y hallazgos de varias fuentes en una ventana de tiempo y genera hallazgos de tipo AttackSequence (por ejemplo, AttackSequence:IAM/CompromisedCredentials o AttackSequence:S3/CompromisedData) con severidad crítica. No requiere lógica de correlación propia.",
+      "why_wrong": {
+        "a": "Detective ayuda a investigar y agrupa hallazgos relacionados, pero no genera nuevos hallazgos de detección.",
+        "b": "Es exactamente la lógica de correlación propia que el equipo no quiere construir ni mantener.",
+        "d": "Insights detecta tasas anómalas de llamadas a la API, pero no se combina con hallazgos de GuardDuty ni produce hallazgos de secuencia."
+      },
+      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-extended-threat-detection.html"
     },
     {
       "id": "DET-107",
       "type": "scenario",
       "topic": "alertas-eventbridge-sns",
-      "question": "A security engineer creates an EventBridge rule that matches GuardDuty findings with severity 7 or higher and sends them to an SNS topic. The topic is encrypted with the AWS managed key aws/sns. No notifications arrive, and the rule's metrics show failed invocations.\n\nWhat should the engineer do?",
+      "question": "A security engineer creates an EventBridge rule that matches GuardDuty findings with severity 7 or higher and targets an Amazon SNS topic. The topic was recently configured with server-side encryption using the AWS managed key for SNS (alias/aws/sns). Since that change, no notifications arrive.\n\nThe SNS topic policy allows events.amazonaws.com to call sns:Publish, and the EventBridge rule shows failed invocations. The topic must remain encrypted at rest.\n\nWhich solution will restore delivery?",
       "options": [
         {
           "id": "a",
-          "text": "Change the rule to match on detail-type \"GuardDuty Finding\" instead of the severity field."
+          "text": "Add a statement to the SNS topic policy that allows events.amazonaws.com to call kms:Decrypt on the topic."
         },
         {
           "id": "b",
@@ -191,47 +221,57 @@
         },
         {
           "id": "c",
-          "text": "Add a subscription filter policy on the topic that matches the GuardDuty source."
+          "text": "Grant the EventBridge rule's IAM execution role kms:Encrypt permission on the AWS managed key for SNS."
         },
         {
           "id": "d",
-          "text": "Enable server-side encryption on the EventBridge event bus with the aws/sns key."
+          "text": "Edit the key policy of the AWS managed key alias/aws/sns to allow events.amazonaws.com to use kms:GenerateDataKey* and kms:Decrypt."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "La key policy de una AWS managed key no se puede editar, así que EventBridge no puede usarla. Hace falta una customer managed key que permita al service principal de EventBridge, además de que la topic policy permita sns:Publish.",
-      "reference": "https://www.repost.aws/knowledge-center/sns-not-getting-eventbridge-notification"
+      "explanation": "Para publicar en un tema SNS cifrado, el servicio que publica necesita usar la clave KMS. La key policy de una AWS managed key no se puede modificar, así que no se puede autorizar al principal de EventBridge. Se requiere una customer managed key cuya key policy permita a events.amazonaws.com kms:GenerateDataKey* y kms:Decrypt.",
+      "why_wrong": {
+        "a": "Los permisos de KMS se conceden en la key policy (o IAM o grants), no en la política del tema SNS.",
+        "c": "Las reglas con destino SNS publican como el servicio events.amazonaws.com, y además kms:Encrypt no es el permiso que SNS necesita.",
+        "d": "Las key policies de las AWS managed keys las administra AWS y no se pueden editar."
+      },
+      "reference": "https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html"
     },
     {
       "id": "DET-108",
-      "type": "single",
+      "type": "scenario",
       "topic": "alertas-eventbridge-sns",
-      "question": "The security team wants to receive an email within minutes whenever the root user of a production account signs in to the AWS Management Console.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
+      "question": "The security team must receive an email within minutes whenever the root user of a production account signs in to the AWS Management Console. Sign-ins by IAM users and federated users must not generate alerts. The security engineer creates an EventBridge rule in us-east-1 in the production account with an SNS topic as the target.\n\nWhich event pattern meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "In the production account, create an EventBridge rule that matches AWS Console Sign In via CloudTrail events where userIdentity.type is Root, and target an SNS topic with an email subscription."
+          "text": "`{\"source\": [\"aws.signin\"], \"detail-type\": [\"AWS Console Sign In via CloudTrail\"], \"detail\": {\"userIdentity\": {\"type\": [\"Root\"]}}}`"
         },
         {
           "id": "b",
-          "text": "Create an AWS Config rule that checks whether the root user has MFA enabled."
+          "text": "`{\"source\": [\"aws.cloudtrail\"], \"detail-type\": [\"AWS API Call via CloudTrail\"], \"detail\": {\"eventName\": [\"ConsoleLogin\"], \"userIdentity\": {\"type\": [\"Root\"]}}}`"
         },
         {
           "id": "c",
-          "text": "Query CloudTrail event history every hour with a Lambda function and send an email when root activity is found."
+          "text": "`{\"source\": [\"aws.signin\"], \"detail-type\": [\"AWS Console Sign In via CloudTrail\"], \"detail\": {\"eventName\": [\"ConsoleLogin\"]}}`"
         },
         {
           "id": "d",
-          "text": "Enable IAM Access Analyzer and create an archive rule for the root user."
+          "text": "`{\"source\": [\"aws.signin\"], \"detail-type\": [\"AWS API Call via CloudTrail\"], \"detail\": {\"userIdentity\": {\"type\": [\"Root\"]}}}`"
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "EventBridge recibe los eventos de inicio de sesión de CloudTrail casi en tiempo real; un patrón sobre userIdentity.type = Root con destino SNS es la solución más simple. (Los eventos de consola se registran en us-east-1 o en la Región del endpoint de inicio de sesión.)",
-      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html"
+      "explanation": "Los inicios de sesión en la consola llegan a EventBridge con source aws.signin y detail-type \"AWS Console Sign In via CloudTrail\", no como llamadas a la API. Filtrar por userIdentity.type = Root deja solo los inicios de sesión del usuario root.",
+      "why_wrong": {
+        "b": "ConsoleLogin no es un evento \"AWS API Call via CloudTrail\" ni tiene source aws.cloudtrail; la regla nunca coincide.",
+        "c": "Sin filtrar userIdentity.type, alerta por todos los inicios de sesión, incluidos usuarios IAM y federados.",
+        "d": "El detail-type es incorrecto para eventos de inicio de sesión; la regla nunca coincide."
+      },
+      "reference": "https://docs.aws.amazon.com/eventbridge/latest/ref/events-ref-signin.html"
     },
     {
       "id": "DET-109",
@@ -241,7 +281,7 @@
       "options": [
         {
           "id": "a",
-          "text": "Enable log file integrity validation on the organization trail. Enable S3 Object Lock on the bucket with a default retention period of 365 days in compliance mode."
+          "text": "Replace the organization trail with a trail in each account deployed by a StackSet with automatic deployment, an SCP that denies cloudtrail:StopLogging, and compliance-mode Object Lock."
         },
         {
           "id": "b",
@@ -253,646 +293,776 @@
         },
         {
           "id": "d",
-          "text": "Replace the organization trail with a trail in each account deployed by a StackSet with automatic deployment, an SCP that denies cloudtrail:StopLogging, and compliance-mode Object Lock."
+          "text": "Enable log file integrity validation on the organization trail. Enable S3 Object Lock on the bucket with a default retention period of 365 days in compliance mode."
         }
       ],
       "correct": [
-        "a"
+        "d"
       ],
       "explanation": "Son dos requisitos distintos con dos controles distintos. La integrity validation de CloudTrail genera digest files firmados que permiten detectar si un log fue modificado o borrado tras la entrega (detección, no prevención). Object Lock en compliance mode impide borrar o sobrescribir versiones durante la retención a cualquier usuario, incluida la root de la cuenta, y la retención no se puede acortar. La retención por defecto del bucket se aplica sola a cada objeto nuevo, sin trabajo adicional.",
       "why_wrong": {
+        "a": "No habilita integrity validation, así que no detecta modificaciones. Además, trails por cuenta con StackSet y SCP es más overhead que el organization trail existente.",
         "b": "En governance mode, un principal con s3:BypassGovernanceRetention puede borrar o acortar la retención. Un administrador con permisos completos de S3 lo tiene.",
-        "c": "Los administradores de la cuenta log archive pueden editar o eliminar la bucket policy y luego borrar los objetos. Una política no es inmutable.",
-        "d": "No habilita integrity validation, así que no detecta modificaciones. Además, trails por cuenta con StackSet y SCP es más overhead que el organization trail existente."
+        "c": "Los administradores de la cuenta log archive pueden editar o eliminar la bucket policy y luego borrar los objetos. Una política no es inmutable."
       },
       "reference": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html"
     },
     {
       "id": "DET-110",
-      "type": "single",
+      "type": "multiple",
       "topic": "cloudtrail",
-      "question": "During an audit, the company must prove that CloudTrail log files in S3 were not modified or deleted after delivery.\n\nWhat should the security engineer use?",
+      "question": "A company enabled CloudTrail log file integrity validation on its organization trail. During an audit, the compliance team asks what this feature does and does not provide for log files that are already in the S3 bucket.\n\nWhich statements are correct? (Select TWO.)",
       "options": [
         {
           "id": "a",
-          "text": "S3 Versioning on the bucket, which shows whether each object was modified."
+          "text": "It detects whether a log file was modified after CloudTrail delivered it."
         },
         {
           "id": "b",
-          "text": "CloudTrail log file integrity validation, then validate the files with the digest files (for example, with aws cloudtrail validate-logs)."
+          "text": "It prevents any principal from deleting log files until the retention period ends."
         },
         {
           "id": "c",
-          "text": "CloudTrail Insights events for the trail."
+          "text": "It detects whether a log file was deleted after CloudTrail delivered it, by using chained digest files."
         },
         {
           "id": "d",
-          "text": "Amazon Macie sensitive data discovery jobs on the log bucket."
+          "text": "It encrypts each log file with a key that only the auditor's account can use."
+        },
+        {
+          "id": "e",
+          "text": "It guarantees that every API call made in the account was recorded, even while logging was stopped."
         }
       ],
       "correct": [
-        "b"
+        "a",
+        "c"
       ],
-      "explanation": "La validación de integridad genera digest files firmados (SHA-256 con firma RSA) que permiten detectar si un log se modificó, borró o falsificó. Versioning ayuda a conservar, pero no prueba integridad.",
-      "reference": "https://docs.aws.eu/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
+      "explanation": "Integrity validation genera digest files cada hora, firmados con SHA-256 con RSA y encadenados entre sí, con el hash de cada archivo de log entregado. Al validar se detecta si un archivo fue modificado o eliminado. Es un control detectivo: no impide el borrado (para eso se usa Object Lock) ni cifra los logs.",
+      "why_wrong": {
+        "b": "Integrity validation solo detecta cambios; impedir el borrado requiere Object Lock o controles de acceso.",
+        "d": "Los logs se cifran con SSE-S3 o SSE-KMS; integrity validation no cifra, firma digests.",
+        "e": "Si el trail estaba detenido no se registraron eventos; la validación solo cubre los archivos que se entregaron."
+      },
+      "reference": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html"
     },
     {
       "id": "DET-111",
-      "type": "single",
+      "type": "scenario",
       "topic": "cloudtrail",
-      "question": "A security team wants to be alerted when an IAM principal suddenly makes an unusually high number of API calls that fail with AccessDenied, compared to its normal baseline.\n\nWhich feature should the security engineer enable?",
+      "question": "A company enabled CloudTrail Insights on its organization trail with only the API call rate Insights type. The trail logs management events. During an incident review, the team finds that a compromised principal generated thousands of AccessDenied errors on read-only Describe and List calls over an hour, but no Insights event was created.\n\nThe team wants CloudTrail to detect this pattern in the future without building custom analytics.\n\nWhat should the security engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "CloudTrail data events for all S3 buckets."
+          "text": "Enable data events for all S3 buckets and Lambda functions on the trail so that Insights can analyze them."
         },
         {
           "id": "b",
-          "text": "IAM Access Analyzer unused access findings."
+          "text": "Create a CloudWatch Logs metric filter on errorCode AccessDenied and use CloudWatch anomaly detection on the metric."
         },
         {
           "id": "c",
-          "text": "CloudTrail Insights for the API error rate on the trail."
+          "text": "Add the API error rate Insights type to the trail."
         },
         {
           "id": "d",
-          "text": "A CloudWatch Logs subscription filter to a Lambda function."
+          "text": "Change the trail to log read-only management events, because Insights for API call rate ignores write events."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "CloudTrail Insights detecta actividad inusual en la tasa de llamadas de API (API call rate) y en la tasa de errores (API error rate) de eventos de administración, comparada con una línea base.",
-      "reference": "https://docs.aws.eu/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
+      "explanation": "Para eventos de administración, Insights tiene dos tipos: API call rate, que mide llamadas de escritura por minuto, y API error rate, que mide llamadas (de lectura o escritura) que devuelven códigos de error. Un pico de AccessDenied en llamadas de lectura solo lo detecta API error rate.",
+      "why_wrong": {
+        "a": "Las llamadas Describe y List son eventos de administración; los data events no las incluyen, y el trail ya registra lo necesario.",
+        "b": "Funciona, pero es analítica propia fuera de CloudTrail, que el equipo no quiere construir.",
+        "d": "Está al revés: API call rate analiza llamadas de escritura, y el trail ya registra eventos de administración."
+      },
+      "reference": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-insights-events-with-cloudtrail.html"
     },
     {
       "id": "DET-112",
-      "type": "single",
+      "type": "scenario",
       "topic": "cloudtrail",
-      "question": "A company must record who reads and deletes objects in a bucket that stores regulated data. The trail currently logs only management events.\n\nWhat should the security engineer configure?",
+      "question": "A company must record in CloudTrail who reads and who deletes objects in one S3 bucket that stores regulated data. The bucket receives millions of uploads each day, and the company does not want to pay to log uploads. The trail currently logs only management events. S3 server access logs are not accepted because the auditors require CloudTrail records.\n\nWhich trail configuration meets these requirements at the LOWEST cost?",
       "options": [
         {
           "id": "a",
-          "text": "Enable S3 server access logging only, because CloudTrail cannot log object-level operations."
+          "text": "Add a basic event selector for S3 data events on the bucket ARN with the Write-only option, and a second basic selector with the Read-only option."
         },
         {
           "id": "b",
-          "text": "Enable CloudTrail Insights on the trail."
+          "text": "Add an advanced event selector with eventCategory Data, resources.type AWS::S3::Object, resources.ARN starting with the bucket ARN, and eventName equal to GetObject or DeleteObject."
         },
         {
           "id": "c",
-          "text": "Add S3 data events for that bucket to the trail, using advanced event selectors to limit the logged events."
+          "text": "Enable S3 server access logging on the bucket and deliver the logs to the CloudTrail log bucket so that CloudTrail indexes them."
         },
         {
           "id": "d",
-          "text": "Enable GuardDuty S3 Protection, which writes object-level events to the trail."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "GetObject y DeleteObject son data events y no se registran por defecto. Los advanced event selectors limitan el registro a buckets o acciones concretas para controlar el costo. GuardDuty usa su propio flujo de eventos y no escribe en tu trail.",
-      "reference": "https://docs.aws.eu/awscloudtrail/latest/userguide/how-cloudtrail-works.html"
-    },
-    {
-      "id": "DET-113",
-      "type": "single",
-      "topic": "cloudtrail-lake",
-      "question": "A compliance team must run SQL queries on seven years of CloudTrail activity from all accounts without managing S3 partitions, Glue tables, or ETL jobs.\n\nWhich solution meets these requirements?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create an Athena table with partition projection on the organization trail bucket."
-        },
-        {
-          "id": "b",
-          "text": "Create an organization event data store in CloudTrail Lake with a retention period of at least seven years."
-        },
-        {
-          "id": "c",
-          "text": "Stream CloudTrail to CloudWatch Logs and use Logs Insights with seven-year retention."
-        },
-        {
-          "id": "d",
-          "text": "Use CloudTrail event history and export the results to CSV."
+          "text": "Add an advanced event selector with eventCategory Data, resources.type AWS::S3::Object, resources.ARN starting with the bucket ARN, and readOnly set to true."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "CloudTrail Lake almacena eventos en event data stores administrados, consultables con SQL y con retención configurable de varios años. Athena funciona, pero requiere gestionar tablas y particiones.",
-      "reference": "https://docs.aws.eu/awscloudtrail/latest/userguide/cloudtrail-lake-concepts.html"
+      "explanation": "Los selectores avanzados permiten filtrar data events por nombre de evento. Filtrar por eventName GetObject y DeleteObject sobre el ARN del bucket registra lecturas y borrados sin pagar por los PutObject.",
+      "why_wrong": {
+        "a": "Los selectores básicos solo distinguen lectura y escritura; Write-only incluye PutObject y se pagaría por millones de cargas.",
+        "c": "CloudTrail no indexa server access logs, y los auditores exigen registros de CloudTrail.",
+        "d": "readOnly true registra solo lecturas; DeleteObject es un evento de escritura y quedaría fuera."
+      },
+      "reference": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html"
     },
     {
-      "id": "DET-114",
-      "type": "single",
+      "id": "DET-113",
+      "type": "scenario",
       "topic": "cloudtrail-lake",
-      "question": "Analysts want to join CloudTrail Lake events with other data sets in Amazon Athena.\n\nWhat should the security engineer enable?",
+      "question": "A compliance team must run SQL queries across seven years of CloudTrail management events from all accounts in the organization. The last two years of events exist only as log files from the organization trail in an S3 bucket. The team must not manage S3 partitions, AWS Glue tables, or ETL jobs.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "CloudTrail Insights on the event data store."
+          "text": "Create an organization event data store in CloudTrail Lake with a retention period of at least seven years, and copy the existing trail events from the S3 bucket into the event data store."
         },
         {
           "id": "b",
-          "text": "A CloudTrail Lake channel for Athena."
+          "text": "Create an organization event data store in CloudTrail Lake with a retention period of at least seven years. The event data store automatically indexes historical files in the organization trail's bucket."
         },
         {
           "id": "c",
-          "text": "Export the event data store to S3 every day with a Lambda function."
+          "text": "Enable CloudTrail Lake query federation on the organization trail bucket so that the historical log files can be queried in Athena alongside new events."
         },
         {
           "id": "d",
-          "text": "Lake query federation on the event data store, which registers it in the AWS Glue Data Catalog through AWS Lake Formation."
+          "text": "Create an Amazon Athena table with partition projection over the organization trail bucket and set an S3 Lifecycle rule to keep the files for seven years."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Un event data store de organización registra eventos nuevos a partir de su creación. Para incluir el historial, CloudTrail Lake permite copiar los eventos de un trail desde su bucket de S3 al event data store. Con retención de al menos siete años, todo se consulta con SQL sin particiones ni ETL.",
+      "why_wrong": {
+        "b": "El event data store no indexa automáticamente archivos históricos; los dos años previos quedarían fuera.",
+        "c": "La federación expone un event data store de Lake en Athena a través de Glue y Lake Formation; no importa ni federa buckets de trails.",
+        "d": "Athena sobre el bucket requiere definir tablas en Glue, que es justo lo que el equipo no quiere administrar."
+      },
+      "reference": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-copy-trail-to-lake-eds.html"
+    },
+    {
+      "id": "DET-114",
+      "type": "scenario",
+      "topic": "cloudtrail-lake",
+      "question": "Security analysts must join CloudTrail Lake events with asset inventory tables that already exist in the AWS Glue Data Catalog by using Amazon Athena. Access to the CloudTrail data must be governed with AWS Lake Formation permissions. The event data must not be copied to another location.\n\nWhat should the security engineer do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Export the event data store to an S3 bucket each day and create a Glue crawler over the exported files."
+        },
+        {
+          "id": "b",
+          "text": "Create a Glue crawler that targets the event data store ARN so that Athena discovers its schema."
+        },
+        {
+          "id": "c",
+          "text": "Create an Athena table with partition projection over the organization trail bucket and grant the analysts access to that bucket."
+        },
+        {
+          "id": "d",
+          "text": "Enable Lake query federation on the event data store and grant the analysts Lake Formation permissions on the federated table."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "La federación de consultas registra el event data store en Glue/Lake Formation para consultarlo desde Athena sin copiar los datos.",
+      "explanation": "La federación de CloudTrail Lake registra el event data store en el Glue Data Catalog a través de Lake Formation, sin copiar datos. Los analistas consultan y unen la tabla federada en Athena, y el acceso se gobierna con permisos de Lake Formation.",
+      "why_wrong": {
+        "a": "Copia los datos a otra ubicación, lo que el requisito prohíbe, y agrega un proceso diario.",
+        "b": "Los crawlers de Glue no descubren event data stores de CloudTrail Lake.",
+        "c": "Consulta el bucket del trail en lugar de Lake y el acceso queda por permisos de S3, no por Lake Formation."
+      },
       "reference": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/query-federation.html"
     },
     {
       "id": "DET-115",
-      "type": "single",
+      "type": "scenario",
       "topic": "cloudwatch-logs",
-      "question": "A company must stream application logs from 50 accounts to a central security account in near real time for analysis in Amazon OpenSearch Service.\n\nWhich solution meets these requirements?",
+      "question": "A company must stream every CloudWatch Logs log group from 50 accounts, including log groups created in the future, to Amazon OpenSearch Service in a central security account in near real time. Accounts are added to the organization every month. Application teams create log groups without notifying the security team.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
       "options": [
         {
           "id": "a",
-          "text": "Create a CloudWatch Logs destination in the security account backed by Kinesis Data Streams or Firehose, and create subscription filters in each source account that point to the destination."
+          "text": "Configure CloudWatch cross-account observability with the security account as the monitoring account and all accounts as source accounts."
         },
         {
           "id": "b",
-          "text": "Create metric filters in each account and send the metrics to the security account."
+          "text": "Create a CloudWatch Logs destination in the security account whose access policy lists each source account ID, and create subscription filters on each log group with a Lambda function that runs on CreateLogGroup."
         },
         {
           "id": "c",
-          "text": "Export the log groups to S3 every hour with CreateExportTask and load them into OpenSearch."
+          "text": "Create a CloudWatch Logs destination backed by a data stream in the security account with an access policy that uses aws:PrincipalOrgID, and deploy an account-level subscription filter policy to every account with a StackSet."
         },
         {
           "id": "d",
-          "text": "Share the log groups with AWS RAM so OpenSearch can read them directly."
+          "text": "Export each log group to an S3 bucket in the security account every hour with CreateExportTask, and load the files into OpenSearch."
         }
       ],
       "correct": [
-        "a"
+        "c"
       ],
-      "explanation": "Las subscription filters envían eventos casi en tiempo real; para otra cuenta se usa un destination con una política que permite a las cuentas origen. Las exportaciones a S3 no son en tiempo real.",
-      "reference": "https://docs.aws.eu/AmazonCloudWatchLogs/latest/APIReference/API_PutSubscriptionFilter.html"
+      "explanation": "Una política de filtro de suscripción a nivel de cuenta aplica a todos los log groups de la cuenta, incluidos los nuevos, sin código. El destino en la cuenta de seguridad con aws:PrincipalOrgID acepta cualquier cuenta de la organización, y una StackSet con auto-deployment cubre las cuentas futuras.",
+      "why_wrong": {
+        "a": "La observabilidad entre cuentas permite ver datos desde la cuenta de monitoreo, pero no hace streaming a OpenSearch.",
+        "b": "Mantener la lista de cuentas y una Lambda por log group es mucho más overhead y frágil.",
+        "d": "Las tareas de exportación son por lotes, no near real time, y agregan un proceso propio."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/SubscriptionFilters-AccountLevel.html"
     },
     {
       "id": "DET-116",
-      "type": "single",
+      "type": "scenario",
       "topic": "cloudwatch-logs",
-      "question": "Application logs in CloudWatch Logs sometimes contain credit card numbers. Developers must keep reading the logs, but the numbers must be hidden from them. A small security team must be able to see the original values.\n\nWhich solution meets these requirements?",
+      "question": "Application logs in CloudWatch Logs sometimes contain credit card numbers. Developers must keep reading the logs in the console and in CloudWatch Logs Insights, but they must never see the card numbers. The security team must be able to see the unmasked values during investigations. Application code cannot be changed.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Use a metric filter that replaces credit card numbers with asterisks."
+          "text": "Encrypt the log group with a customer managed KMS key and grant kms:Decrypt only to the security team."
         },
         {
           "id": "b",
-          "text": "Use Amazon Macie to scan the log group and delete events with card numbers."
-        },
-        {
-          "id": "c",
-          "text": "Encrypt the log group with a KMS key and deny kms:Decrypt to developers."
-        },
-        {
-          "id": "d",
           "text": "Attach a CloudWatch Logs data protection policy that masks credit card numbers, and grant logs:Unmask only to the security team."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las data protection policies detectan y enmascaran datos sensibles al ingerirlos; solo quien tiene logs:Unmask ve el valor original. Cifrar con KMS no oculta campos, y Macie solo analiza S3.",
-      "reference": "https://docs.aws.eu/AmazonCloudWatch/latest/logs/cloudwatch-logs-data-protection-policies.html"
-    },
-    {
-      "id": "DET-117",
-      "type": "single",
-      "topic": "cloudwatch-logs",
-      "question": "A security engineer associates a customer managed KMS key with a CloudWatch Logs log group. The association fails with an AccessDeniedException.\n\nWhat is the MOST likely cause?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The log group must be empty before a KMS key can be associated."
-        },
-        {
-          "id": "b",
-          "text": "CloudWatch Logs supports only the AWS managed key aws/logs."
         },
         {
           "id": "c",
-          "text": "The engineer's IAM policy is missing logs:PutRetentionPolicy."
+          "text": "Create a metric filter that matches card number patterns and an alarm that notifies the security team when card numbers are logged."
         },
         {
           "id": "d",
-          "text": "The key policy does not allow the CloudWatch Logs service principal (logs.<region>.amazonaws.com) to use the key."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Para cifrar un log group con una customer managed key, la key policy debe permitir al service principal de CloudWatch Logs de la Región (se recomienda limitarlo con kms:EncryptionContext).",
-      "reference": "https://repost.aws/knowledge-center/troubleshoot-cloudwatch-log-ingestion"
-    },
-    {
-      "id": "DET-118",
-      "type": "single",
-      "topic": "cloudwatch-monitoreo",
-      "question": "The security team wants a CloudWatch alarm whenever there are more than five failed console sign-in attempts in five minutes. CloudTrail already delivers events to a CloudWatch Logs log group.\n\nWhat should the security engineer configure?",
-      "options": [
-        {
-          "id": "a",
-          "text": "An EventBridge rule that counts failed sign-ins and sends them to SNS."
-        },
-        {
-          "id": "b",
-          "text": "A metric filter on the log group that matches ConsoleLogin events with errorMessage \"Failed authentication\", and a CloudWatch alarm on the resulting metric."
-        },
-        {
-          "id": "c",
-          "text": "A Logs Insights query scheduled every five minutes."
-        },
-        {
-          "id": "d",
-          "text": "A GuardDuty suppression rule for ConsoleLogin events."
+          "text": "Create a subscription filter that sends events to a Lambda function that removes card numbers and writes the result to a new log group for developers."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Las metric filters convierten patrones en logs en métricas sobre las que se crean alarmas con umbral y periodo; son la base de los controles CIS de monitoreo.",
-      "reference": "https://docs.aws.eu/AmazonCloudWatch/latest/monitoring/alarm-actions.html"
+      "explanation": "Una data protection policy detecta y enmascara datos sensibles al ingerir los eventos, y los muestra enmascarados en la consola, Logs Insights y exportaciones. Solo los principales con logs:Unmask ven los valores originales.",
+      "why_wrong": {
+        "a": "El cifrado con KMS es transparente para quien tiene acceso al log group; los desarrolladores no podrían leer nada o lo verían todo.",
+        "c": "Solo alerta; los desarrolladores seguirían viendo los números.",
+        "d": "Los números siguen en el log group original y se agrega una canalización propia."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"
     },
     {
-      "id": "DET-119",
-      "type": "single",
-      "topic": "cloudwatch-monitoreo",
-      "question": "A company wants a central monitoring account where operators can view metrics, logs, and traces from 30 workload accounts without switching roles.\n\nWhich solution meets these requirements?",
+      "id": "DET-117",
+      "type": "scenario",
+      "topic": "cloudwatch-logs",
+      "question": "A security engineer associates a customer managed KMS key with the log group /security/linux in us-east-1. The association fails with AccessDeniedException. The key is in us-east-1 and its key policy contains this statement:\n\nAllow principal logs.us-east-1.amazonaws.com to perform kms:Encrypt*, kms:Decrypt*, kms:ReEncrypt*, kms:GenerateDataKey*, and kms:Describe* with the condition ArnLike kms:EncryptionContext:aws:logs:arn equal to arn:aws:logs:us-east-1:111122223333:log-group:/app/*\n\nOther log groups under /app/ use the key successfully. Which change will allow the association while keeping the key policy as restrictive as possible?",
       "options": [
         {
           "id": "a",
-          "text": "Configure CloudWatch cross-account observability with the central account as the monitoring account and the workload accounts as source accounts."
+          "text": "Add arn:aws:logs:us-east-1:111122223333:log-group:/security/linux to the ArnLike condition values."
         },
         {
           "id": "b",
-          "text": "Enable CloudTrail organization trails to deliver metrics to the central account."
+          "text": "Remove the condition from the statement so that CloudWatch Logs can use the key for any log group."
         },
         {
           "id": "c",
-          "text": "Create subscription filters that copy all logs and metrics to the central account."
+          "text": "Add a statement that allows the security engineer's IAM role to perform kms:CreateGrant on the key."
         },
         {
           "id": "d",
-          "text": "Create IAM users in each workload account for the operators."
+          "text": "Change the principal to logs.amazonaws.com, because CloudWatch Logs uses a global service principal."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "La observabilidad entre cuentas enlaza cuentas origen con una cuenta de monitoreo (sinks y links) para ver métricas, logs y trazas sin copiarlos.",
+      "explanation": "CloudWatch Logs usa la clave con el contexto de cifrado aws:logs:arn igual al ARN del log group. La condición actual solo permite log groups bajo /app/, así que hay que agregar el ARN de /security/linux. Eliminar la condición también funcionaría, pero permitiría usar la clave con cualquier log group.",
+      "why_wrong": {
+        "b": "Funciona, pero amplía el uso de la clave a cualquier log group de cualquier cuenta que use el servicio; no es lo más restrictivo.",
+        "c": "CloudWatch Logs no usa grants del ingeniero para cifrar; el permiso lo necesita el principal del servicio.",
+        "d": "El principal regional logs.us-east-1.amazonaws.com es el correcto y ya funciona para /app/."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/encrypt-log-data-kms.html"
+    },
+    {
+      "id": "DET-118",
+      "type": "scenario",
+      "topic": "cloudwatch-monitoreo",
+      "question": "CloudTrail delivers management events to a CloudWatch Logs log group. A security engineer creates a metric filter that matches ConsoleLogin events with errorMessage \"Failed authentication\" and sets the metric value to 1. An alarm on the metric uses the Average statistic, a 5-minute period, and a threshold of greater than 5.\n\nDuring a test, the engineer makes 10 failed sign-in attempts in 3 minutes. The metric shows data points, but the alarm never enters the ALARM state.\n\nWhich change will make the alarm work as intended?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Set the metric filter's default value to 0 so that periods without failures are reported."
+        },
+        {
+          "id": "b",
+          "text": "Add the userIdentity.arn field as a dimension of the metric filter so that failures are counted per user."
+        },
+        {
+          "id": "c",
+          "text": "Change the metric value of the filter from 1 to 5 so that each failure counts toward the threshold."
+        },
+        {
+          "id": "d",
+          "text": "Change the alarm statistic from Average to Sum."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Cada evento coincidente publica el valor 1. El promedio de muchos unos es 1, que nunca supera el umbral de 5. Para contar eventos en el período hay que usar la estadística Sum.",
+      "why_wrong": {
+        "a": "El valor por defecto solo agrega ceros cuando no hay coincidencias; con Average bajaría aún más el resultado.",
+        "b": "Las dimensiones separan la métrica por usuario, pero con Average el valor sigue siendo 1.",
+        "c": "El promedio sería 5, que no es mayor que 5, y la métrica dejaría de representar un conteo real."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringPolicyExamples.html"
+    },
+    {
+      "id": "DET-119",
+      "type": "scenario",
+      "topic": "cloudwatch-monitoreo",
+      "question": "A company wants operators in a central monitoring account to view metrics, logs, and traces from all workload accounts in the organization without switching roles. Accounts are added every month and must be linked automatically. Operators must not be able to modify resources in the workload accounts.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Create a cross-account IAM role in each workload account with CloudWatchReadOnlyAccess, and have operators use the CloudWatch cross-account console to switch into each account."
+        },
+        {
+          "id": "b",
+          "text": "Enable CloudWatch Logs subscription filters in every workload account that send logs to the monitoring account, and use metric streams for metrics."
+        },
+        {
+          "id": "c",
+          "text": "Create an Observability Access Manager sink in the monitoring account with a sink policy that uses aws:PrincipalOrgID, and deploy links from the workload accounts with a service-managed StackSet with automatic deployment."
+        },
+        {
+          "id": "d",
+          "text": "Share the CloudWatch dashboards of each workload account with the operators by using dashboard sharing."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "La observabilidad entre cuentas de CloudWatch usa un sink en la cuenta de monitoreo y links en las cuentas origen. Las cuentas origen comparten datos de solo lectura, los operadores ven todo sin cambiar de rol, y una StackSet con auto-deployment crea el link en cada cuenta nueva.",
+      "why_wrong": {
+        "a": "Requiere cambiar de rol a cada cuenta, que es lo que se quiere evitar.",
+        "b": "Copia datos y no cubre trazas; además requiere configurar cada log group y cada stream.",
+        "d": "Compartir dashboards no da acceso a logs ni trazas y no escala a cuentas nuevas."
+      },
       "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Unified-Cross-Account.html"
     },
     {
       "id": "DET-120",
-      "type": "single",
+      "type": "scenario",
       "topic": "config-ssm-evaluaciones",
-      "question": "A company requires that every S3 bucket have default encryption with SSE-KMS. If a non-compliant bucket is created, it must be fixed automatically without human intervention.\n\nWhich solution meets these requirements?",
+      "question": "A company uses an AWS Config rule to detect S3 buckets without default SSE-KMS encryption. Automatic remediation is configured with an AWS Systems Manager Automation runbook that calls PutBucketEncryption. The rule correctly marks new buckets as NONCOMPLIANT, but every remediation execution fails with an access denied error.\n\nThe AWS Config service-linked role is unchanged. No SCPs restrict S3 actions.\n\nWhat should the security engineer do to fix the remediation?",
       "options": [
         {
           "id": "a",
-          "text": "Use Amazon Macie to detect unencrypted buckets and send an email to the owner."
+          "text": "Attach a policy that allows s3:PutEncryptionConfiguration to the AWS Config service-linked role."
         },
         {
           "id": "b",
-          "text": "Use a GuardDuty finding to trigger a Lambda function that encrypts the bucket."
+          "text": "Pass an AutomationAssumeRole parameter to the runbook with a role that trusts ssm.amazonaws.com and allows s3:PutEncryptionConfiguration."
         },
         {
           "id": "c",
-          "text": "Use an SCP that denies s3:CreateBucket unless encryption is specified in the request."
+          "text": "Change the rule to a periodic trigger so that remediation runs with the permissions of the AWS Config recorder role."
         },
         {
           "id": "d",
-          "text": "Use an AWS Config rule that evaluates bucket encryption, with automatic remediation that runs an SSM Automation runbook."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las reglas de Config detectan la no conformidad y la remediación automática ejecuta un runbook de SSM Automation. (Desde 2023 S3 cifra por defecto con SSE-S3; la regla verifica el requisito de SSE-KMS.)",
-      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html"
-    },
-    {
-      "id": "DET-121",
-      "type": "single",
-      "topic": "config-ssm-evaluaciones",
-      "question": "A company must deploy the same set of AWS Config rules and remediation actions to all accounts in the organization and report compliance as a single unit.\n\nWhat should the security engineer use?",
-      "options": [
-        {
-          "id": "a",
-          "text": "An SCP that requires AWS Config to be enabled."
-        },
-        {
-          "id": "b",
-          "text": "A Config aggregator in the security account."
-        },
-        {
-          "id": "c",
-          "text": "A Security Hub custom action."
-        },
-        {
-          "id": "d",
-          "text": "An organization conformance pack deployed from the management account or a Config delegated administrator."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Un conformance pack agrupa reglas y remediaciones y se despliega en toda la organización. Un aggregator solo consolida resultados; no despliega reglas.",
-      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html"
-    },
-    {
-      "id": "DET-122",
-      "type": "single",
-      "topic": "config-ssm-evaluaciones",
-      "question": "A company created an AWS Config aggregator in its security account for all accounts and Regions. The aggregator shows data for some accounts but not for accounts in two Regions.\n\nWhat is the MOST likely cause?",
-      "options": [
-        {
-          "id": "a",
-          "text": "The aggregator requires an SCP that allows config:PutAggregationAuthorization."
-        },
-        {
-          "id": "b",
-          "text": "The AWS Config recorder is not enabled in those Regions in the source accounts."
-        },
-        {
-          "id": "c",
-          "text": "AWS Config does not support aggregation for accounts in an organization."
-        },
-        {
-          "id": "d",
-          "text": "Aggregators support only one Region at a time."
+          "text": "Grant the security engineer's IAM role s3:PutEncryptionConfiguration, because remediation runs with the permissions of the user who configured it."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "El aggregator solo consolida lo que registran los recorders. Si una Región no tiene el recorder activo, no hay datos que agregar.",
-      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html"
+      "explanation": "La remediación automática ejecuta un runbook de Systems Manager Automation. El runbook actúa con el rol indicado en AutomationAssumeRole, que debe confiar en ssm.amazonaws.com y tener el permiso de S3. Los roles de Config no ejecutan la acción de remediación.",
+      "why_wrong": {
+        "a": "Los service-linked roles no se pueden modificar, y no son los que ejecutan el runbook.",
+        "c": "El tipo de disparador no cambia con qué permisos se ejecuta la remediación.",
+        "d": "La remediación automática no usa los permisos de quien la configuró."
+      },
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/setup-autoremediation.html"
     },
     {
-      "id": "DET-123",
-      "type": "single",
+      "id": "DET-121",
+      "type": "scenario",
       "topic": "config-ssm-evaluaciones",
-      "question": "The security team must verify every day that the CloudWatch agent and a specific EDR agent are installed and running on all managed EC2 instances, and must reinstall them if they are missing.\n\nWhich solution meets these requirements?",
+      "question": "A company registered its security account as a delegated administrator for the service principal config.amazonaws.com. An organization aggregator in the security account works correctly. When a security engineer in the security account calls PutOrganizationConformancePack to deploy conformance packs to all accounts, the call fails with an access error.\n\nThe engineer has full AWS Config permissions in the security account. Which action will allow the security account to deploy organization conformance packs?",
       "options": [
         {
           "id": "a",
-          "text": "Create an AWS Config rule with a periodic trigger that installs the agents."
+          "text": "Register the security account as a delegated administrator for the service principal config-multiaccountsetup.amazonaws.com."
         },
         {
           "id": "b",
-          "text": "Use EventBridge Scheduler to reboot the instances every day."
+          "text": "Enable trusted access for AWS Config in the security account, because trusted access is configured per member account."
         },
         {
           "id": "c",
-          "text": "Create Systems Manager State Manager associations that run the installation documents on a schedule against the instances."
+          "text": "Create the conformance pack in the management account and share it with the security account by using AWS RAM."
         },
         {
           "id": "d",
-          "text": "Use Amazon Inspector to install missing agents."
-        }
-      ],
-      "correct": [
-        "c"
-      ],
-      "explanation": "State Manager mantiene un estado deseado aplicando documentos SSM periódicamente a los nodos administrados, y registra el cumplimiento de las asociaciones.",
-      "reference": "https://docs.aws.amazon.com/cli/latest/reference/ssm/create-association.html"
-    },
-    {
-      "id": "DET-124",
-      "type": "single",
-      "topic": "logs-de-red",
-      "question": "During an investigation, the security team needs the payload of packets between two EC2 instances to analyze a suspected data exfiltration protocol.\n\nWhich solution should the security engineer use?",
-      "options": [
-        {
-          "id": "a",
-          "text": "VPC Traffic Mirroring to send the traffic of the instances' network interfaces to an analysis appliance."
-        },
-        {
-          "id": "b",
-          "text": "VPC Flow Logs with the default format."
-        },
-        {
-          "id": "c",
-          "text": "VPC Flow Logs with a custom format that includes the pkt-srcaddr field."
-        },
-        {
-          "id": "d",
-          "text": "Route 53 Resolver query logs."
+          "text": "Attach the AWSConfigRoleForOrganizations managed policy to the security engineer's IAM role."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Flow Logs solo captura metadatos (IP, puertos, bytes, acción), nunca el contenido. Para inspeccionar la carga útil se usa Traffic Mirroring.",
-      "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html"
+      "explanation": "AWS Config usa dos principales distintos para la administración delegada: config.amazonaws.com para agregadores y config-multiaccountsetup.amazonaws.com para reglas y conformance packs de organización. El registro actual solo cubre el agregador.",
+      "why_wrong": {
+        "b": "El trusted access se habilita desde la cuenta de administración de la organización, no en cada cuenta miembro.",
+        "c": "Los conformance packs no se comparten con RAM.",
+        "d": "Los permisos del rol no reemplazan el registro como delegated administrator para ese principal."
+      },
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/conformance-pack-organization-apis.html"
     },
     {
-      "id": "DET-125",
-      "type": "single",
-      "topic": "logs-de-red",
-      "question": "A security engineer reviews VPC Flow Logs to find which instances query a suspicious domain through the Amazon-provided DNS server, but finds no DNS records.\n\nWhy, and what should the engineer use instead?",
+      "id": "DET-122",
+      "type": "matching",
+      "topic": "config-ssm-evaluaciones",
+      "question": "A security engineer troubleshoots AWS Config and Security Hub CSPM across an organization. Match each symptom with its MOST likely cause.",
+      "prompts": [
+        {
+          "id": "p1",
+          "text": "An organization aggregator shows data for us-east-1 but not for eu-west-1 in several accounts."
+        },
+        {
+          "id": "p2",
+          "text": "Security Hub CSPM controls that depend on Config rules show No data in one account."
+        },
+        {
+          "id": "p3",
+          "text": "An organization conformance pack fails to deploy only in accounts that were recently added."
+        },
+        {
+          "id": "p4",
+          "text": "Automatic remediation runs but fails with access denied on the target resource."
+        }
+      ],
       "options": [
         {
           "id": "a",
-          "text": "DNS traffic is captured only with the REJECT filter; change the filter."
+          "text": "The AWS Config recorder is not running in that Region in those accounts."
         },
         {
           "id": "b",
-          "text": "DNS traffic is encrypted; use Traffic Mirroring to decrypt it."
+          "text": "The AWS Config recorder is not recording the resource types that the controls evaluate."
         },
         {
           "id": "c",
-          "text": "Flow Logs capture DNS only at the transit gateway; enable transit gateway flow logs."
+          "text": "The new accounts do not have an AWS Config recorder yet."
         },
         {
           "id": "d",
-          "text": "Flow Logs do not capture traffic to the Amazon DNS server; use Route 53 Resolver query logging."
+          "text": "The runbook's AutomationAssumeRole lacks the required permissions."
+        },
+        {
+          "id": "e",
+          "text": "The aggregator's IAM role is missing the AWSConfigRoleForOrganizations policy."
+        }
+      ],
+      "correct": {
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d"
+      },
+      "explanation": "El agregador solo muestra lo que cada recorder registra en cada Región. Los controles de Security Hub CSPM basados en Config necesitan que se registren los tipos de recurso que evalúan. Los conformance packs de organización requieren un recorder activo en la cuenta destino. La remediación actúa con el rol de Automation. Un rol de agregador sin permisos fallaría para todas las cuentas y Regiones, no solo para algunas.",
+      "reference": "https://docs.aws.amazon.com/config/latest/developerguide/aggregate-data.html"
+    },
+    {
+      "id": "DET-123",
+      "type": "scenario",
+      "topic": "config-ssm-evaluaciones",
+      "question": "The security team must verify every day that the CloudWatch agent and an EDR agent are installed and running on all EC2 instances. Systems Manager State Manager associations already install the agents, but 30% of the instances never appear in the compliance report.\n\nThe missing instances run SSM Agent version 3.3, use IMDSv2, and have instance profiles that application teams own. The security team cannot modify those instance profiles. The instances can reach the Systems Manager endpoints.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Attach the AmazonSSMManagedInstanceCore policy to each missing instance's instance profile."
+        },
+        {
+          "id": "b",
+          "text": "Use Amazon Inspector to report missing agents, because Inspector scans instances without Systems Manager."
+        },
+        {
+          "id": "c",
+          "text": "Create an AWS Config rule that checks whether the agents are installed, because Config does not require Systems Manager."
+        },
+        {
+          "id": "d",
+          "text": "Enable Default Host Management Configuration in each account and Region so that Systems Manager manages the instances with an account-level role."
         }
       ],
       "correct": [
         "d"
       ],
-      "explanation": "Flow Logs excluye, entre otros, el tráfico al servidor DNS de Amazon, al servicio de metadatos (169.254.169.254) y DHCP. Resolver query logging registra las consultas DNS de la VPC.",
-      "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html"
+      "explanation": "Las instancias faltantes no son managed nodes porque su perfil no da permisos a SSM Agent. Default Host Management Configuration permite que Systems Manager administre instancias con un rol configurado a nivel de cuenta, sin tocar el perfil de instancia. Requiere IMDSv2 y una versión reciente de SSM Agent, que las instancias ya cumplen.",
+      "why_wrong": {
+        "a": "Funcionaría, pero el equipo de seguridad no puede modificar esos perfiles de instancia.",
+        "b": "Inspector reporta vulnerabilidades, no el estado de agentes, y su escaneo con agente también usa SSM.",
+        "c": "La información de software instalado que usa Config proviene del inventario de Systems Manager, que requiere managed nodes."
+      },
+      "reference": "https://docs.aws.amazon.com/systems-manager/latest/userguide/fleet-manager-default-host-management-configuration.html"
     },
     {
-      "id": "DET-126",
-      "type": "single",
+      "id": "DET-124",
+      "type": "scenario",
       "topic": "logs-de-red",
-      "question": "A security engineer configures AWS WAF logging to Amazon Data Firehose, but the delivery stream does not appear in the list of available destinations.\n\nWhat is the cause?",
+      "question": "During an investigation, the security team must analyze packet payloads of traffic between 20 EC2 instances spread across three Availability Zones. The analysis appliances run as an Auto Scaling group behind a load balancer. The capture must continue if one appliance fails.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "WAF logs can be sent only to CloudWatch Logs."
+          "text": "Enable VPC Flow Logs with a custom format that includes the pkt-srcaddr, pkt-dstaddr, and flow-direction fields, and send them to the appliances."
         },
         {
           "id": "b",
-          "text": "Firehose must be in the us-east-1 Region for all web ACLs."
+          "text": "Configure VPC Traffic Mirroring with each appliance's network interface as a separate mirror target and one session per instance per appliance."
         },
         {
           "id": "c",
-          "text": "The Firehose delivery stream name must begin with the prefix aws-waf-logs-."
+          "text": "Configure VPC Traffic Mirroring sessions on the instances' network interfaces with a Network Load Balancer or Gateway Load Balancer endpoint as the mirror target."
         },
         {
           "id": "d",
-          "text": "The web ACL must have at least one rate-based rule before logging can be enabled."
+          "text": "Use VPC Reachability Analyzer to trace the paths between the instances and export the analysis to the appliances."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "Los destinos de logs de WAF (log group de CloudWatch, bucket S3 o stream de Firehose) deben tener nombres que empiecen con aws-waf-logs-.",
-      "reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-wafv2-loggingconfiguration.html"
+      "explanation": "Solo Traffic Mirroring copia los paquetes completos, incluido el payload. Usar un Network Load Balancer o un endpoint de Gateway Load Balancer como destino distribuye el tráfico entre los appliances y tolera la falla de uno.",
+      "why_wrong": {
+        "a": "Flow Logs registra metadatos de flujos, nunca el contenido de los paquetes.",
+        "b": "Captura el payload, pero si falla un appliance se pierde su tráfico y la administración de sesiones se multiplica.",
+        "d": "Reachability Analyzer analiza la configuración de red; no captura tráfico."
+      },
+      "reference": "https://docs.aws.amazon.com/vpc/latest/mirroring/traffic-mirroring-targets.html"
     },
     {
-      "id": "DET-127",
-      "type": "single",
+      "id": "DET-125",
+      "type": "scenario",
       "topic": "logs-de-red",
-      "question": "A company uses a central inspection VPC with AWS Transit Gateway. The security team wants flow data for traffic between attachments without enabling Flow Logs in every VPC.\n\nWhat should the security engineer enable?",
+      "question": "A security engineer must identify which EC2 instances resolved a suspicious domain name. The instances use the Amazon-provided DNS server (Route 53 Resolver). VPC Flow Logs are enabled on all subnets with the default format, but the engineer finds no records of DNS traffic.\n\nThe solution must record the queried domain name and the source instance for future queries.\n\nWhat should the security engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "Route 53 Resolver query logging on all VPCs."
+          "text": "Change the Flow Logs format to include the dns-query field and recreate the flow logs."
         },
         {
           "id": "b",
-          "text": "Transit Gateway Flow Logs on the transit gateway."
+          "text": "Enable Route 53 Resolver query logging for the VPCs and send the logs to CloudWatch Logs or S3."
         },
         {
           "id": "c",
-          "text": "VPC Flow Logs on the inspection VPC only."
+          "text": "Enable VPC Traffic Mirroring for UDP port 53 to an analysis appliance on every instance."
         },
         {
           "id": "d",
-          "text": "CloudTrail data events for the transit gateway."
+          "text": "Enable CloudTrail data events for Route 53 so that each DNS query is recorded."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Transit Gateway Flow Logs registra el tráfico que pasa por el transit gateway entre sus adjuntos, desde un único punto.",
+      "explanation": "VPC Flow Logs no registra el tráfico hacia el servidor DNS de Amazon, y ningún formato incluye el nombre consultado. Route 53 Resolver query logging registra el dominio, el tipo de registro, la respuesta y la instancia origen de cada consulta.",
+      "why_wrong": {
+        "a": "No existe un campo con el nombre de dominio; Flow Logs además excluye ese tráfico.",
+        "c": "El tráfico hacia el resolver de Amazon tampoco se puede reflejar con Traffic Mirroring, y no escala.",
+        "d": "CloudTrail registra llamadas a la API de Route 53, no consultas DNS."
+      },
+      "reference": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver-query-logs.html"
+    },
+    {
+      "id": "DET-126",
+      "type": "scenario",
+      "topic": "logs-de-red",
+      "question": "A company must send AWS WAF logs from a web ACL to a third-party SIEM through Amazon Data Firehose, and also retain a raw copy in Amazon S3 for one year. A security engineer created a Firehose stream named waf-siem-stream, but it does not appear as a logging destination in the AWS WAF console.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Recreate the stream with a name that starts with aws-waf-logs-, use it as the web ACL's logging destination, and enable S3 backup of all records in the stream."
+        },
+        {
+          "id": "b",
+          "text": "Grant wafv2.amazonaws.com firehose:PutRecordBatch in the stream's resource policy, and add an S3 logging destination for the raw copy."
+        },
+        {
+          "id": "c",
+          "text": "Rename the stream to start with aws-waf-logs-, and configure the web ACL with two logging destinations: the stream and an S3 bucket."
+        },
+        {
+          "id": "d",
+          "text": "Send the logs to a CloudWatch Logs log group and create a subscription filter to Firehose, because Firehose cannot be a direct WAF destination."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "AWS WAF exige que el nombre del destino (Firehose, log group o bucket) empiece con aws-waf-logs-, y cada web ACL admite un solo destino de logs. La copia en S3 se obtiene con el respaldo de todos los registros de Firehose. Los streams no se renombran: hay que recrearlo.",
+      "why_wrong": {
+        "b": "El problema es el prefijo del nombre, no un permiso; además, no se admiten dos destinos.",
+        "c": "Una web ACL admite un único destino de logs, y los streams de Firehose no se pueden renombrar.",
+        "d": "Firehose sí es un destino directo válido; la cadena adicional no resuelve el prefijo y agrega componentes."
+      },
+      "reference": "https://docs.aws.amazon.com/waf/latest/developerguide/logging-destinations.html"
+    },
+    {
+      "id": "DET-127",
+      "type": "scenario",
+      "topic": "logs-de-red",
+      "question": "A company uses AWS Transit Gateway with 40 VPC attachments and a VPN attachment to an on-premises network. The security team needs flow records for all traffic that crosses the transit gateway, including traffic to and from the VPN attachment. Application teams own the VPCs, and the security team cannot change resources in those VPCs.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Enable VPC Flow Logs on the transit gateway attachment network interfaces in each VPC."
+        },
+        {
+          "id": "b",
+          "text": "Enable Route 53 Resolver query logging on the transit gateway so that all cross-VPC flows are recorded."
+        },
+        {
+          "id": "c",
+          "text": "Configure VPC Traffic Mirroring on the transit gateway's network interfaces to a collector."
+        },
+        {
+          "id": "d",
+          "text": "Enable Transit Gateway Flow Logs on the transit gateway from the network account."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "Transit Gateway Flow Logs se configura en el propio transit gateway y registra los flujos de todos sus attachments, incluido el VPN, sin cambios en las VPCs de los equipos de aplicación.",
+      "why_wrong": {
+        "a": "Requiere cambios en las VPCs de las aplicaciones y no cubre el lado VPN del transit gateway.",
+        "b": "Resolver query logging registra consultas DNS, no flujos de red.",
+        "c": "El transit gateway no expone interfaces que se puedan usar como origen de Traffic Mirroring."
+      },
       "reference": "https://docs.aws.amazon.com/vpc/latest/tgw/tgw-flow-logs.html"
     },
     {
       "id": "DET-128",
-      "type": "single",
+      "type": "scenario",
       "topic": "macie",
-      "question": "A company has thousands of S3 buckets with petabytes of data. The security team wants continuous visibility into which buckets likely contain sensitive data without the cost of scanning every object.\n\nWhich Macie feature meets this requirement?",
+      "question": "A company has 4,000 S3 buckets with several petabytes of data. The security team wants continuous, cost-controlled visibility into which buckets are likely to contain sensitive data, including buckets created in the future. A full scan of every object is not affordable.\n\nWhich Amazon Macie configuration meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A custom data identifier for each bucket."
+          "text": "Create a one-time sensitive data discovery job for all buckets every week with a scheduled Lambda function."
         },
         {
           "id": "b",
-          "text": "A one-time sensitive data discovery job for all buckets."
+          "text": "Create a scheduled sensitive data discovery job with object criteria that include all objects in all current buckets."
         },
         {
           "id": "c",
-          "text": "Automated sensitive data discovery, which samples objects across buckets."
+          "text": "Enable Macie automated sensitive data discovery, which samples objects across buckets and updates sensitivity scores continuously."
         },
         {
           "id": "d",
-          "text": "Macie policy findings."
+          "text": "Enable S3 Storage Lens advanced metrics and use the data protection dashboard to identify sensitive data."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "La detección automatizada analiza muestras representativas de forma continua y asigna una puntuación de sensibilidad por bucket. Los jobs analizan objetos completos y son más costosos a gran escala.",
-      "reference": "https://docs.aws.amazon.com/macie/latest/user/macie-terms.html"
+      "explanation": "El descubrimiento automatizado de Macie selecciona muestras representativas de objetos de forma continua, incluidos buckets nuevos, y asigna una puntuación de sensibilidad por bucket. Controla el costo sin escanear todo.",
+      "why_wrong": {
+        "a": "Los trabajos completos semanales escanean todos los objetos, que es lo que no se puede pagar.",
+        "b": "Un trabajo programado con la lista de buckets actuales no incluye buckets nuevos y escanea todos los objetos.",
+        "d": "Storage Lens reporta uso y configuración de almacenamiento; no inspecciona el contenido de los objetos."
+      },
+      "reference": "https://docs.aws.amazon.com/macie/latest/user/discovery-asdd.html"
     },
     {
       "id": "DET-129",
-      "type": "single",
+      "type": "scenario",
       "topic": "macie",
-      "question": "Macie must detect internal employee IDs with the format EMP-######, but only when the keyword \"employee\" appears near the value, to reduce false positives.\n\nWhat should the security engineer create?",
+      "question": "Amazon Macie must detect internal employee IDs with the format EMP- followed by six digits. The same pattern also appears in product SKUs, which causes many false positives. Employee IDs always appear within 20 characters after the word \"employee\", and SKUs never do. Text that contains the word \"sample\" must never be reported.\n\nWhich configuration meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "An allow list with the regular expression EMP-######."
+          "text": "Create an allow list with the regular expression EMP-[0-9]{6} and the keyword \"employee\", and add the word \"sample\" to a second allow list."
         },
         {
           "id": "b",
-          "text": "A managed data identifier for employee IDs."
+          "text": "Create a custom data identifier with the regular expression, the keyword \"employee\" with a maximum match distance of 20, and the ignore word \"sample\"."
         },
         {
           "id": "c",
-          "text": "A suppression rule for findings without the keyword."
+          "text": "Use the Macie managed data identifier for employee IDs, set its sensitivity to high, and exclude objects whose names contain the word \"sample\"."
         },
         {
           "id": "d",
-          "text": "A custom data identifier with a regular expression and the keyword \"employee\" with a maximum match distance."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Los custom data identifiers combinan regex, keywords y distancia máxima. Las allow lists hacen lo contrario: excluyen texto que no debe reportarse.",
-      "reference": "https://docs.aws.amazon.com/macie/latest/user/discovery-jobs.html"
-    },
-    {
-      "id": "DET-130",
-      "type": "single",
-      "topic": "macie",
-      "question": "Macie reports sensitive data findings for a test data set that contains fake credit card numbers that always begin with 4111. The security team wants Macie to ignore those specific values but keep detecting real card numbers.\n\nWhat should the security engineer configure?",
-      "options": [
-        {
-          "id": "a",
-          "text": "An S3 Lifecycle rule that deletes the test data set."
-        },
-        {
-          "id": "b",
-          "text": "An allow list with a regular expression that matches the test card numbers."
-        },
-        {
-          "id": "c",
-          "text": "A Macie job that excludes the CREDIT_CARD_NUMBER managed identifier."
-        },
-        {
-          "id": "d",
-          "text": "A custom data identifier for the test card numbers."
+          "text": "Create a custom data identifier with the regular expression and the keyword \"employee\", and create an allow list that contains the word \"sample\"."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "Las allow lists excluyen texto específico (lista o regex) del análisis sin desactivar el identificador administrado.",
-      "reference": "https://docs.aws.amazon.com/macie/latest/user/macie-terms.html"
+      "explanation": "Un custom data identifier combina una expresión regular con keywords que deben aparecer a cierta distancia máxima, y con ignore words que excluyen la coincidencia. Así se descartan los SKUs y el texto marcado como muestra.",
+      "why_wrong": {
+        "a": "Una allow list define texto que Macie debe ignorar, no lo que debe detectar.",
+        "c": "No existe un managed data identifier para formatos de ID internos de una empresa.",
+        "d": "Una allow list excluye coincidencias con su propio patrón o texto exacto, no las coincidencias que contienen una palabra cercana; para eso existen las ignore words."
+      },
+      "reference": "https://docs.aws.amazon.com/macie/latest/user/custom-data-identifiers.html"
     },
     {
-      "id": "DET-131",
-      "type": "single",
-      "topic": "security-hub",
-      "question": "A company enabled Security Hub CSPM and the AWS Foundational Security Best Practices standard in all accounts. Most controls show No data, and no compliance results are generated.\n\nWhat is the MOST likely cause?",
+      "id": "DET-130",
+      "type": "scenario",
+      "topic": "macie",
+      "question": "Macie reports credit card findings for test data sets that contain synthetic card numbers. All synthetic numbers begin with 4111 and have 16 digits. Real card numbers stored by the company never begin with 4111. The security team wants Macie to keep detecting real card numbers in the same objects but stop reporting the synthetic numbers.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "The standard must be enabled in the management account first."
+          "text": "Create a Macie allow list with a regular expression that matches 16-digit numbers that begin with 4111, and use it in discovery jobs and automated discovery."
         },
         {
           "id": "b",
-          "text": "Security Hub CSPM evaluates controls only once per week."
+          "text": "Exclude the credit card managed data identifier from the discovery jobs and from automated discovery for the buckets that contain test data."
         },
         {
           "id": "c",
-          "text": "GuardDuty is not enabled, and Security Hub needs its findings to evaluate controls."
+          "text": "Create a Macie suppression rule that archives all credit card sensitive data findings for objects in the buckets that contain test data."
+        },
+        {
+          "id": "d",
+          "text": "Tag the objects that contain test data and exclude them from discovery jobs and automated discovery by using tag-based object criteria."
+        }
+      ],
+      "correct": [
+        "a"
+      ],
+      "explanation": "Una allow list con expresión regular hace que Macie ignore solo el texto que coincide, y siga reportando otras coincidencias del mismo tipo en los mismos objetos.",
+      "why_wrong": {
+        "b": "Dejaría de detectar también los números reales en esos buckets.",
+        "c": "Archiva también los hallazgos de números reales en esos buckets.",
+        "d": "Los números sintéticos están en los mismos objetos que los reales; excluir objetos pierde la detección real."
+      },
+      "reference": "https://docs.aws.amazon.com/macie/latest/user/allow-lists.html"
+    },
+    {
+      "id": "DET-131",
+      "type": "scenario",
+      "topic": "security-hub",
+      "question": "A company enabled Security Hub CSPM and the AWS Foundational Security Best Practices standard in all accounts through central configuration. In 15 accounts, most controls show No data and no compliance status. In the other accounts, the same controls show PASSED or FAILED. GuardDuty findings from the 15 accounts do appear in Security Hub CSPM.\n\nWhat is the MOST likely cause?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The 15 accounts are not associated as members of the Security Hub CSPM administrator account."
+        },
+        {
+          "id": "b",
+          "text": "The AWS Foundational Security Best Practices standard requires a separate subscription in each account."
+        },
+        {
+          "id": "c",
+          "text": "Security Hub CSPM controls require Amazon Inspector to be enabled in every account."
         },
         {
           "id": "d",
@@ -902,328 +1072,386 @@
       "correct": [
         "d"
       ],
-      "explanation": "La mayoría de los controles de Security Hub CSPM se basan en reglas de AWS Config vinculadas al servicio, así que el recorder de Config debe estar activo en cada cuenta y Región.",
-      "reference": "https://aws.github.io/aws-security-services-best-practices/guides/security-hub-cspm/"
+      "explanation": "La mayoría de los controles de Security Hub CSPM se evalúan con reglas administradas de AWS Config vinculadas al servicio. Sin el recorder de Config activo, los controles no tienen datos. Como los hallazgos de GuardDuty sí aparecen, las cuentas ya están asociadas.",
+      "why_wrong": {
+        "a": "Si no fueran miembros, tampoco aparecerían sus hallazgos de GuardDuty en la cuenta de administración.",
+        "b": "Los estándares se habilitan con la configuración central; no hay suscripciones separadas.",
+        "c": "Inspector es una integración opcional; los controles del estándar dependen de Config."
+      },
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-setup-prereqs.html"
     },
     {
       "id": "DET-132",
-      "type": "single",
+      "type": "scenario",
       "topic": "security-hub",
-      "question": "A company operates in 12 Regions. The security team wants to see Security Hub findings from all Regions and accounts in one Region of the security account, and wants new Regions to be included automatically.\n\nWhat should the security engineer configure?",
+      "question": "A company operates in 12 Regions and has a Security Hub CSPM delegated administrator. Analysts in the security account currently switch Regions to review findings. They must see and update findings from all accounts and all 12 Regions from us-east-1, and Regions enabled in the future must be included without reconfiguration.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "An EventBridge rule in each Region that copies findings to the security account."
+          "text": "Create an EventBridge rule in every Region that forwards Security Hub CSPM findings to an event bus in us-east-1."
         },
         {
           "id": "b",
-          "text": "Security Hub cross-Region aggregation with an aggregation Region, linking all Regions, together with a delegated administrator and central configuration."
+          "text": "Enable GuardDuty in us-east-1 only, because it sends findings from all Regions to Security Hub CSPM in that Region."
         },
         {
           "id": "c",
-          "text": "A Config aggregator for all Regions."
+          "text": "Configure cross-Region aggregation in us-east-1 as the home Region and link all current and future Regions."
         },
         {
           "id": "d",
-          "text": "An Amazon Security Lake rollup Region."
+          "text": "Enable Amazon Security Lake with us-east-1 as the rollup Region and review findings in the Security Hub CSPM console."
+        }
+      ],
+      "correct": [
+        "c"
+      ],
+      "explanation": "La agregación entre Regiones replica hallazgos, actualizaciones y estados de las Regiones vinculadas a la Región de agregación. Las actualizaciones hechas en la Región de agregación se propagan a la Región original, y la opción de vincular Regiones futuras evita reconfigurar.",
+      "why_wrong": {
+        "a": "Los eventos llegarían a us-east-1, pero las actualizaciones no volverían a los hallazgos en su Región ni aparecerían en la consola.",
+        "b": "GuardDuty es regional y no cubre los hallazgos de otros servicios.",
+        "d": "Security Lake centraliza datos para análisis, pero no hace que la consola de Security Hub CSPM muestre hallazgos de otras Regiones."
+      },
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/finding-aggregation.html"
+    },
+    {
+      "id": "DET-133",
+      "type": "scenario",
+      "topic": "security-hub",
+      "question": "The security team wants findings for control S3.8 to be suppressed automatically when the affected resource has the tag environment=sandbox, in all member accounts. Findings for the same control on other resources must remain active. Member account users must not be able to change this behavior.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Disable control S3.8 in the member accounts that contain sandbox resources by using central configuration."
+        },
+        {
+          "id": "b",
+          "text": "Create a Security Hub CSPM automation rule in the administrator account that matches the control ID and the resource tag and sets the workflow status to SUPPRESSED."
+        },
+        {
+          "id": "c",
+          "text": "Create a Security Hub CSPM automation rule in each member account that matches the control ID and the resource tag."
+        },
+        {
+          "id": "d",
+          "text": "Create an EventBridge rule in each member account that invokes a Lambda function to call BatchUpdateFindings for matching findings."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "La agregación entre Regiones replica los hallazgos a una Región de agregación; con la opción de todas las Regiones se incluyen las nuevas. Security Lake centraliza logs, no la vista de hallazgos de Security Hub.",
-      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html"
-    },
-    {
-      "id": "DET-133",
-      "type": "single",
-      "topic": "security-hub",
-      "question": "The security team wants findings for a specific control to have their workflow status automatically set to SUPPRESSED when the resource has the tag environment=sandbox.\n\nWhich solution meets this requirement with the LEAST operational overhead?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Create a GuardDuty suppression rule for the control."
-        },
-        {
-          "id": "b",
-          "text": "Create an EventBridge rule that invokes a Lambda function to call BatchUpdateFindings."
-        },
-        {
-          "id": "c",
-          "text": "Disable the control in all accounts."
-        },
-        {
-          "id": "d",
-          "text": "Create a Security Hub automation rule that matches the control ID and the resource tag and updates the workflow status."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Las automation rules modifican hallazgos al ingerirlos (severidad, estado de flujo de trabajo, notas) sin código. Desactivar el control eliminaría la evaluación en todos los entornos.",
-      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html"
+      "explanation": "Las automation rules se crean en la cuenta de administración y se aplican a los hallazgos de las cuentas miembro en tiempo casi real. Las cuentas miembro no pueden editarlas. Pueden filtrar por ID de control y por etiquetas del recurso.",
+      "why_wrong": {
+        "a": "Deshabilitar el control lo apaga para todos los recursos de esas cuentas, no solo para los de sandbox.",
+        "c": "Las automation rules solo se crean en la cuenta de administración, y en las cuentas miembro las podrían cambiar.",
+        "d": "Reimplementa con código una función nativa en cada cuenta."
+      },
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/automation-rules.html"
     },
     {
       "id": "DET-134",
-      "type": "single",
+      "type": "ordering",
       "topic": "security-hub",
-      "question": "Analysts want a button in the Security Hub console that sends a selected finding to the company's ticketing system.\n\nWhat should the security engineer configure?",
+      "question": "Analysts want to select a finding in the Security Hub CSPM console and send it to the company's ticketing system with one click. Order the steps from the analyst's action to the ticket being created.",
       "options": [
         {
           "id": "a",
-          "text": "A Security Hub custom action and an EventBridge rule that matches the Security Hub Findings - Custom Action event and invokes a target that creates the ticket."
+          "text": "An EventBridge rule that matches that custom action ARN receives the event."
         },
         {
           "id": "b",
-          "text": "An automation rule that runs when an analyst selects a finding."
+          "text": "The analyst selects the finding and chooses the custom action in the console."
         },
         {
           "id": "c",
-          "text": "A Config remediation action linked to the finding."
+          "text": "The rule's target, a Lambda function, calls the ticketing system API with the finding details."
         },
         {
           "id": "d",
-          "text": "An SNS subscription on the Security Hub findings stream."
+          "text": "Security Hub CSPM emits a Security Hub Findings - Custom Action event with the custom action ARN."
+        },
+        {
+          "id": "e",
+          "text": "The Lambda function updates the finding note with the ticket ID by calling BatchUpdateFindings."
+        }
+      ],
+      "correct": [
+        "b",
+        "d",
+        "a",
+        "c",
+        "e"
+      ],
+      "explanation": "Una custom action no hace nada por sí sola: genera un evento de tipo Security Hub Findings - Custom Action con el ARN de la acción. Una regla de EventBridge que filtra por ese ARN invoca el destino, que crea el ticket y puede registrar el ID en el hallazgo.",
+      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-cwe-custom-actions.html"
+    },
+    {
+      "id": "DET-135",
+      "type": "scenario",
+      "topic": "security-lake",
+      "question": "A company wants to centralize CloudTrail management events, VPC Flow Logs, Route 53 Resolver query logs, and Security Hub CSPM findings from all accounts and Regions into one normalized format. A third-party SIEM must receive new data as it arrives. The company does not want to build normalization pipelines.\n\nWhich solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Enable Amazon Security Lake with a delegated administrator for the sources, and create a data access subscriber for the SIEM."
+        },
+        {
+          "id": "b",
+          "text": "Create an organization trail and VPC Flow Logs to one S3 bucket, and use AWS Glue jobs to convert the data to OCSF for the SIEM."
+        },
+        {
+          "id": "c",
+          "text": "Send all sources to CloudWatch Logs in a central account and create a subscription filter to the SIEM."
+        },
+        {
+          "id": "d",
+          "text": "Enable Security Hub CSPM cross-Region aggregation and integrate the SIEM with Security Hub CSPM."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Las custom actions envían los hallazgos seleccionados a EventBridge con un tipo de evento específico, que luego se enruta al destino.",
-      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html"
-    },
-    {
-      "id": "DET-135",
-      "type": "single",
-      "topic": "security-lake",
-      "question": "A company wants to centralize CloudTrail, VPC Flow Logs, Route 53 resolver logs, and Security Hub findings from all accounts in a normalized format that its SIEM can consume.\n\nWhich solution meets these requirements with the LEAST operational overhead?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Configure subscription filters for every log group to send data to the SIEM."
-        },
-        {
-          "id": "b",
-          "text": "Create an organization trail and use AWS Glue jobs to convert each source to JSON."
-        },
-        {
-          "id": "c",
-          "text": "Enable Security Hub cross-Region aggregation and export findings to the SIEM."
-        },
-        {
-          "id": "d",
-          "text": "Enable Amazon Security Lake with a delegated administrator, which stores the data in OCSF format in Apache Parquet, and add the SIEM as a subscriber."
-        }
-      ],
-      "correct": [
-        "d"
-      ],
-      "explanation": "Security Lake recolecta fuentes de AWS nativas, las normaliza en OCSF (Parquet) en S3 de tu cuenta y las expone a suscriptores.",
+      "explanation": "Security Lake recopila esas fuentes nativas de AWS de todas las cuentas y Regiones y las normaliza en OCSF en formato Apache Parquet, sin pipelines propios. Un suscriptor con acceso a datos recibe notificaciones de objetos nuevos y lee directamente desde S3.",
+      "why_wrong": {
+        "b": "Funciona, pero construye exactamente la canalización de normalización que se quiere evitar.",
+        "c": "Los datos quedan en sus formatos originales, sin normalizar.",
+        "d": "Security Hub CSPM solo centraliza hallazgos, no logs de CloudTrail, Flow Logs o DNS."
+      },
       "reference": "https://docs.aws.amazon.com/security-lake/latest/userguide/what-is-security-lake.html"
     },
     {
       "id": "DET-136",
-      "type": "single",
+      "type": "scenario",
       "topic": "security-lake",
-      "question": "A third-party SIEM must query Security Lake data in place with Amazon Athena from its own AWS account, without copying the data.\n\nWhat type of subscriber should the security engineer create?",
+      "question": "A third-party analytics team must query Amazon Security Lake data with Amazon Athena from its own AWS account. The data must stay in the Security Lake account and must not be copied. The team must not receive S3 object notifications or direct access to the S3 buckets.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "A subscriber with data access that receives S3 object notifications."
+          "text": "Create a Security Lake subscriber with data access and grant the team's role s3:GetObject on the Security Lake buckets."
         },
         {
           "id": "b",
-          "text": "A rollup Region in the SIEM account."
+          "text": "Create a CloudTrail Lake federated table for the Security Lake data and share it with the team's account."
         },
         {
           "id": "c",
-          "text": "A subscriber with query access, which shares the tables through AWS Lake Formation."
+          "text": "Configure S3 Cross-Region Replication from the Security Lake buckets to a bucket in the team's account."
         },
         {
           "id": "d",
-          "text": "A custom source that writes data in OCSF."
+          "text": "Create a Security Lake subscriber with query access, which shares the tables with the subscriber account through AWS Lake Formation."
         }
       ],
       "correct": [
-        "c"
+        "d"
       ],
-      "explanation": "Los suscriptores con acceso de consulta consultan las tablas vía Lake Formation; los de acceso a datos leen los objetos de S3 a partir de notificaciones.",
-      "reference": "https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-management.html"
+      "explanation": "Un suscriptor con acceso de consulta recibe las tablas compartidas mediante Lake Formation y consulta en el lugar con Athena u otros servicios, sin copiar datos ni acceder directo a S3. El suscriptor con acceso a datos, en cambio, recibe notificaciones y lee objetos de S3.",
+      "why_wrong": {
+        "a": "El acceso a datos da lectura directa de objetos y notificaciones, justo lo que no se quiere.",
+        "b": "La federación de CloudTrail Lake es para event data stores de CloudTrail, no para Security Lake.",
+        "c": "Copia los datos a otra cuenta."
+      },
+      "reference": "https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-access.html"
     },
     {
       "id": "DET-137",
-      "type": "single",
+      "type": "scenario",
       "topic": "security-lake",
-      "question": "The company must keep Security Lake data in three Regions but wants a single Region for analysis because of data residency requirements in the analytics team.\n\nWhat should the security engineer configure?",
+      "question": "A company collects Amazon Security Lake data in us-east-1, eu-west-1, and ap-southeast-2. Data must remain stored in each source Region to meet residency requirements. Analysts must also run queries over data from all three Regions from us-east-1, and copies of data for analysis are allowed only in us-east-1.\n\nWhich configuration meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Security Hub cross-Region aggregation."
+          "text": "Configure S3 Cross-Region Replication from each Region's Security Lake bucket to a bucket in us-east-1 and query it with Athena."
         },
         {
           "id": "b",
-          "text": "A separate subscriber in each Region."
+          "text": "Enable Security Lake only in us-east-1 and add eu-west-1 and ap-southeast-2 as log sources, because a single Region collects logs from all Regions."
         },
         {
           "id": "c",
-          "text": "Rollup Regions that replicate data from contributing Regions into one Region."
+          "text": "Configure us-east-1 as a rollup Region with eu-west-1 and ap-southeast-2 as contributing Regions, keeping Security Lake enabled in all three Regions."
         },
         {
           "id": "d",
-          "text": "Cross-Region replication on each Security Lake bucket with a Lambda function."
+          "text": "Create a query access subscriber in each source Region for the analysts, and combine the query results in us-east-1 with a scheduled Lambda function."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "Las rollup Regions consolidan datos de Regiones que contribuyen en una Región. Las reglas de residencia determinan qué Regiones pueden contribuir.",
-      "reference": "https://docs.aws.amazon.com/security-lake/latest/userguide/service-concepts.html"
+      "explanation": "Una rollup Region consolida los datos que Security Lake replica desde las contributing Regions, que mantienen su propia copia. Así los datos permanecen en cada Región y se analizan juntos desde us-east-1.",
+      "why_wrong": {
+        "a": "Funciona con más trabajo manual y fuera de Security Lake; las rollup Regions lo hacen de forma nativa.",
+        "b": "Security Lake recopila por Región habilitada; las otras Regiones no tendrían datos.",
+        "d": "Agrega una canalización propia para algo que Security Lake ya resuelve."
+      },
+      "reference": "https://docs.aws.amazon.com/security-lake/latest/userguide/manage-regions.html"
     },
     {
       "id": "DET-138",
-      "type": "single",
+      "type": "scenario",
       "topic": "analisis-de-logs",
-      "question": "Athena queries on the organization CloudTrail bucket are slow and expensive because every query scans all prefixes. The bucket receives logs from new accounts and Regions every month.\n\nWhat should the security engineer do?",
+      "question": "Amazon Athena queries on the organization CloudTrail bucket are slow and expensive because every query scans all prefixes. The bucket receives log files from new accounts every week. The security team does not want to run crawlers or add partitions manually when accounts, Regions, or days are added.\n\nWhich solution meets these requirements?",
       "options": [
         {
           "id": "a",
-          "text": "Enable S3 Transfer Acceleration on the bucket."
+          "text": "Run an AWS Glue crawler on the bucket every hour to add new partitions to the CloudTrail table."
         },
         {
           "id": "b",
-          "text": "Create the CloudTrail table with partition projection on account, Region, and date, and filter on those columns in queries."
+          "text": "Create a CloudTrail table with partition projection for account ID, Region, and date, and filter on those columns in queries."
         },
         {
           "id": "c",
-          "text": "Convert the trail to deliver logs to CloudWatch Logs instead."
+          "text": "Partition the CloudTrail table by account ID, Region, and date, and run MSCK REPAIR TABLE on a schedule so that Athena discovers new partitions."
         },
         {
           "id": "d",
-          "text": "Run MSCK REPAIR TABLE before each query."
+          "text": "Enable S3 Inventory on the bucket in Parquet format and query the inventory report with Athena instead of the CloudTrail log files."
         }
       ],
       "correct": [
         "b"
       ],
-      "explanation": "La partition projection calcula las particiones a partir de la configuración de la tabla, sin mantenerlas manualmente, y reduce lo que se escanea.",
+      "explanation": "Con partition projection, Athena calcula las particiones a partir de reglas definidas en la tabla (rangos y patrones de ruta), sin crawlers ni ALTER TABLE. Filtrar por cuenta, Región y fecha reduce los datos escaneados.",
+      "why_wrong": {
+        "a": "Funciona, pero agrega crawlers, que el equipo no quiere ejecutar.",
+        "c": "Es mantenimiento manual de particiones y es lento sobre muchas rutas.",
+        "d": "El inventario de S3 lista objetos, no contiene los eventos de CloudTrail."
+      },
       "reference": "https://docs.aws.amazon.com/athena/latest/ug/create-cloudtrail-table-partition-projection.html"
     },
     {
       "id": "DET-139",
-      "type": "single",
+      "type": "scenario",
       "topic": "troubleshooting-deteccion",
-      "question": "An EC2 instance in a private subnet with no NAT gateway runs the CloudWatch agent. The instance role includes CloudWatchAgentServerPolicy, but no logs arrive in CloudWatch Logs.\n\nWhat should the security engineer do?",
+      "question": "An EC2 instance in a private subnet runs the unified CloudWatch agent. The subnet has no NAT gateway, and the company does not allow internet access. The instance role includes CloudWatchAgentServerPolicy. Metrics from the instance arrive in CloudWatch, but no logs reach CloudWatch Logs. The agent log shows connection timeouts to the logs endpoint.\n\nWhat should the security engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "Create an interface VPC endpoint for CloudWatch Logs (com.amazonaws.<region>.logs) in the VPC."
+          "text": "Create an interface VPC endpoint for com.amazonaws.<region>.logs in the VPC with private DNS enabled."
         },
         {
           "id": "b",
-          "text": "Add an inbound security group rule on port 443 to the instance."
+          "text": "Add logs:CreateLogGroup to the instance role, because CloudWatchAgentServerPolicy does not include it."
         },
         {
           "id": "c",
-          "text": "Attach the CloudWatchLogsFullAccess policy to the instance role."
+          "text": "Create a gateway VPC endpoint for CloudWatch Logs and add it to the private subnet's route table."
         },
         {
           "id": "d",
-          "text": "Enable VPC Flow Logs for the subnet."
+          "text": "Change the agent configuration to send logs through the existing monitoring interface VPC endpoint."
         }
       ],
       "correct": [
         "a"
       ],
-      "explanation": "Sin ruta a internet ni NAT, el agente no alcanza el endpoint de CloudWatch Logs. Un interface endpoint le da acceso privado. Los permisos ya son suficientes.",
-      "reference": "https://repost.aws/knowledge-center/troubleshoot-cloudwatch-log-ingestion"
+      "explanation": "Las métricas y los logs usan endpoints de servicio distintos. Existe un interface endpoint para métricas (monitoring), pero falta el de CloudWatch Logs (logs). El timeout indica un problema de red, no de permisos.",
+      "why_wrong": {
+        "b": "Un problema de permisos devolvería AccessDenied, no timeouts.",
+        "c": "Solo S3 y DynamoDB tienen gateway endpoints; CloudWatch Logs usa interface endpoints.",
+        "d": "Cada servicio tiene su propio endpoint; el de monitoring no acepta tráfico de logs."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/cloudwatch-logs-and-interface-VPC.html"
     },
     {
       "id": "DET-140",
-      "type": "single",
+      "type": "scenario",
       "topic": "troubleshooting-deteccion",
-      "question": "A security engineer tries to enable execution logging for a REST API stage in Amazon API Gateway, but receives an error that a CloudWatch Logs role ARN must be set.\n\nWhat should the engineer do?",
+      "question": "A security engineer tries to enable execution logging for a REST API stage in Amazon API Gateway in eu-west-1. The console shows an error saying that a CloudWatch Logs role ARN must be set in account settings. Logging already works for REST APIs in us-east-1 in the same account.\n\nWhat should the security engineer do?",
       "options": [
         {
           "id": "a",
-          "text": "Enable CloudTrail data events for API Gateway."
+          "text": "Add a resource policy to the REST API that allows the apigateway.amazonaws.com service principal to call logs:CreateLogStream and logs:PutLogEvents."
         },
         {
           "id": "b",
-          "text": "Attach a resource policy to the log group that allows apigateway.amazonaws.com."
+          "text": "Copy the us-east-1 stage settings to the eu-west-1 stage, because the CloudWatch Logs role ARN in API Gateway account settings applies to all Regions."
         },
         {
           "id": "c",
-          "text": "Set an IAM role that allows API Gateway to write to CloudWatch Logs in the API Gateway account-level settings for the Region."
+          "text": "Create a CloudWatch Logs resource policy in eu-west-1 that allows apigateway.amazonaws.com to create log streams and put log events in API-Gateway-Execution-Logs log groups."
         },
         {
           "id": "d",
-          "text": "Add logs:CreateLogGroup to the engineer's IAM policy."
+          "text": "In the API Gateway account settings for eu-west-1, set the ARN of an IAM role that trusts apigateway.amazonaws.com and allows writing to CloudWatch Logs."
+        }
+      ],
+      "correct": [
+        "d"
+      ],
+      "explanation": "La configuración de cuenta de API Gateway, incluido el rol de CloudWatch Logs, es regional. En eu-west-1 hay que definir el ARN de un rol que confíe en apigateway.amazonaws.com y tenga permisos para escribir logs (por ejemplo, la política administrada AmazonAPIGatewayPushToCloudWatchLogs).",
+      "why_wrong": {
+        "a": "La resource policy de la API controla quién invoca la API, no cómo escribe logs.",
+        "b": "La configuración de cuenta es por Región; por eso funciona en us-east-1 y no en eu-west-1.",
+        "c": "API Gateway usa el rol de la cuenta para los execution logs, no una resource policy de CloudWatch Logs."
+      },
+      "reference": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html"
+    },
+    {
+      "id": "DET-141",
+      "type": "scenario",
+      "topic": "troubleshooting-deteccion",
+      "question": "A security engineer configures CloudFront standard logging (legacy) to an S3 bucket. The bucket has S3 Object Ownership set to Bucket owner enforced, and the company forbids enabling ACLs on any bucket. No log files are delivered.\n\nThe security team needs CloudFront access logs in S3. Which solution meets these requirements?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Add a bucket policy that allows the CloudFront service principal to call s3:PutObject on the bucket."
+        },
+        {
+          "id": "b",
+          "text": "Change Object Ownership to Bucket owner preferred so that CloudFront can write without ACLs."
+        },
+        {
+          "id": "c",
+          "text": "Configure CloudFront standard logging (v2) with Amazon S3 as the destination."
+        },
+        {
+          "id": "d",
+          "text": "Enable S3 server access logging on the bucket and filter for CloudFront requests."
         }
       ],
       "correct": [
         "c"
       ],
-      "explanation": "Los logs de ejecución de REST APIs requieren un rol de CloudWatch Logs configurado a nivel de cuenta (por Región) en API Gateway.",
-      "reference": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html"
-    },
-    {
-      "id": "DET-141",
-      "type": "single",
-      "topic": "troubleshooting-deteccion",
-      "question": "A security engineer configures CloudFront standard logging (legacy) to an S3 bucket. The bucket has Object Ownership set to Bucket owner enforced, and no logs are delivered.\n\nWhat is the cause?",
-      "options": [
-        {
-          "id": "a",
-          "text": "Legacy standard logging to S3 requires ACLs to be enabled on the bucket."
-        },
-        {
-          "id": "b",
-          "text": "The distribution must have AWS WAF associated."
-        },
-        {
-          "id": "c",
-          "text": "CloudFront logs can be delivered only to buckets in us-east-1."
-        },
-        {
-          "id": "d",
-          "text": "The bucket must use SSE-KMS encryption."
-        }
-      ],
-      "correct": [
-        "a"
-      ],
-      "explanation": "El logging estándar legacy de CloudFront usa ACLs para dar acceso de escritura; con Bucket owner enforced las ACLs están desactivadas y la entrega falla.",
-      "reference": "https://docs.aws.amazon.com/dk_dk/AmazonCloudFront/latest/DeveloperGuide/standard-logging-legacy-s3.html"
+      "explanation": "El logging estándar legacy entrega con ACLs, por lo que requiere que las ACLs estén habilitadas en el bucket. El logging estándar v2 entrega a S3, CloudWatch Logs o Firehose mediante vended logs, sin depender de ACLs.",
+      "why_wrong": {
+        "a": "El logging legacy no usa el principal de servicio con bucket policy; sigue necesitando ACLs.",
+        "b": "Bucket owner preferred habilita ACLs, lo que la empresa prohíbe.",
+        "d": "Los server access logs registran solicitudes al bucket, no solicitudes de los espectadores a CloudFront."
+      },
+      "reference": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html"
     },
     {
       "id": "DET-142",
       "type": "multiple",
       "topic": "guardduty",
-      "question": "Which data sources does GuardDuty analyze as foundational sources without the customer enabling them in their own account? (Select THREE.)",
+      "question": "A company enables Amazon GuardDuty in a new account. The account has no trail, VPC Flow Logs are not enabled, and Route 53 Resolver query logging is not configured. No GuardDuty protection plans are enabled, and no agents are installed on any instance. The instances use the Amazon-provided DNS resolver.\n\nWhich data sources does GuardDuty analyze for this account? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "VPC Flow Logs"
+          "text": "VPC Flow Logs, from an independent stream that GuardDuty collects directly"
         },
         {
           "id": "b",
-          "text": "Route 53 Resolver DNS query logs"
+          "text": "AWS CloudTrail management events, from an independent stream of events"
         },
         {
           "id": "c",
-          "text": "S3 server access logs"
+          "text": "S3 data events for all buckets in the account, from an independent stream"
         },
         {
           "id": "d",
-          "text": "AWS CloudTrail management events"
+          "text": "Route 53 Resolver DNS query logs, from an independent stream"
         },
         {
           "id": "e",
-          "text": "AWS Config configuration items"
+          "text": "Amazon EKS audit logs for all clusters in the account, from the control plane"
         },
         {
           "id": "f",
-          "text": "Application logs in CloudWatch Logs"
+          "text": "Operating system process and network events from EC2 instances, collected by GuardDuty"
         }
       ],
       "correct": [
@@ -1231,146 +1459,156 @@
         "b",
         "d"
       ],
-      "explanation": "GuardDuty consume flujos independientes de CloudTrail (management), VPC Flow Logs y DNS. No hace falta habilitarlos ni pagarlos en la cuenta, y no afecta a tus trails.",
-      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html"
+      "explanation": "Las fuentes fundacionales de GuardDuty son CloudTrail management events, VPC Flow Logs y DNS logs del resolver de Amazon. GuardDuty las obtiene en flujos independientes, sin que el cliente active un trail, Flow Logs ni query logging. Los data events de S3, los audit logs de EKS y la telemetría del sistema operativo requieren planes de protección.",
+      "why_wrong": {
+        "c": "Requiere S3 Protection.",
+        "e": "Requiere EKS Protection.",
+        "f": "Requiere Runtime Monitoring con un agente de seguridad."
+      },
+      "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_data-sources.html"
     },
     {
       "id": "DET-143",
       "type": "multiple",
       "topic": "logs-de-red",
-      "question": "Which traffic is NOT captured by VPC Flow Logs? (Select THREE.)",
+      "question": "A security engineer relies on VPC Flow Logs to build a complete record of network activity for an EC2 instance during an investigation. The engineer must document which traffic will be missing from the records so that other sources can cover it.\n\nWhich traffic is NOT captured by VPC Flow Logs? (Select THREE.)",
       "options": [
         {
           "id": "a",
-          "text": "DHCP traffic"
-        },
-        {
-          "id": "b",
-          "text": "Traffic to the Amazon-provided DNS server"
-        },
-        {
-          "id": "c",
           "text": "Traffic to the instance metadata service at 169.254.169.254"
         },
         {
+          "id": "b",
+          "text": "Traffic between the instance and another instance in the same subnet"
+        },
+        {
+          "id": "c",
+          "text": "DHCP traffic"
+        },
+        {
           "id": "d",
-          "text": "Traffic to an interface VPC endpoint"
+          "text": "Traffic to the Amazon-provided DNS server"
         },
         {
           "id": "e",
-          "text": "Traffic rejected by a network ACL"
+          "text": "Traffic that a security group rejects"
         },
         {
           "id": "f",
-          "text": "Traffic between two instances in the same subnet"
+          "text": "Traffic to an interface VPC endpoint in the same VPC"
         }
       ],
       "correct": [
         "a",
-        "b",
-        "c"
+        "c",
+        "d"
       ],
-      "explanation": "Flow Logs excluye metadatos, el DNS de Amazon, DHCP, la activación de licencias de Windows y Time Sync. El tráfico rechazado y entre instancias sí se registra.",
+      "explanation": "Flow Logs no registra el tráfico al servicio de metadatos, el tráfico DHCP ni el tráfico hacia el servidor DNS de Amazon, entre otros. Sí registra el tráfico entre instancias de la misma subnet, el tráfico rechazado y el tráfico hacia interfaces de endpoints.",
+      "why_wrong": {
+        "b": "El tráfico entre instancias de la misma subnet pasa por sus interfaces de red y sí se registra.",
+        "e": "Flow Logs registra tráfico aceptado y rechazado (campo action REJECT).",
+        "f": "Los interface endpoints son interfaces de red en la VPC y su tráfico se registra."
+      },
       "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-limitations.html"
     },
     {
       "id": "DET-144",
       "type": "matching",
-      "topic": "security-hub",
-      "question": "Match each requirement with the service that BEST meets it.",
+      "topic": "guardduty",
+      "question": "A security engineer reviews an AWS environment and must choose the source that provides each piece of evidence. Match each investigation need with the source that BEST provides it.",
       "prompts": [
         {
           "id": "p1",
-          "text": "Detect threats from CloudTrail, VPC Flow Logs, and DNS logs"
+          "text": "The DNS name that an EC2 instance queried through the Amazon-provided resolver"
         },
         {
           "id": "p2",
-          "text": "Discover PII in S3 objects"
+          "text": "The packet payload of traffic between two EC2 instances"
         },
         {
           "id": "p3",
-          "text": "Check posture against the CIS AWS Foundations Benchmark"
+          "text": "Which principal called DeleteObject on a specific S3 object"
         },
         {
           "id": "p4",
-          "text": "Store security logs in OCSF format for a SIEM"
+          "text": "Which source IP addresses connected to an instance and whether the connections were accepted"
         },
         {
           "id": "p5",
-          "text": "Record configuration changes of resources over time"
+          "text": "How a security group's rules changed over the last 30 days"
         }
       ],
       "options": [
         {
           "id": "a",
-          "text": "Amazon Macie"
+          "text": "Route 53 Resolver query logs"
         },
         {
           "id": "b",
-          "text": "Amazon Inspector"
+          "text": "VPC Traffic Mirroring"
         },
         {
           "id": "c",
-          "text": "Amazon Security Lake"
+          "text": "CloudTrail S3 data events"
         },
         {
           "id": "d",
-          "text": "Amazon GuardDuty"
+          "text": "VPC Flow Logs"
         },
         {
           "id": "e",
-          "text": "AWS Config"
+          "text": "AWS Config configuration history"
         },
         {
           "id": "f",
-          "text": "AWS Security Hub CSPM"
+          "text": "CloudTrail Insights events"
         }
       ],
       "correct": {
-        "p1": "d",
-        "p2": "a",
-        "p3": "f",
-        "p4": "c",
+        "p1": "a",
+        "p2": "b",
+        "p3": "c",
+        "p4": "d",
         "p5": "e"
       },
-      "explanation": "Cada servicio cubre una función distinta de detección; Inspector busca vulnerabilidades de software, que no corresponde a ninguno de estos requisitos.",
-      "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub-v2.html"
+      "explanation": "Cada fuente registra un tipo distinto de evidencia: consultas DNS (Resolver query logs), contenido de paquetes (Traffic Mirroring), operaciones sobre objetos (data events), metadatos de flujos (Flow Logs) y estado de configuración de recursos a lo largo del tiempo (Config). Insights solo señala tasas anómalas de llamadas a la API.",
+      "reference": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html"
     },
     {
       "id": "DET-145",
       "type": "ordering",
       "topic": "alertas-eventbridge-sns",
-      "question": "Order the flow for alerting the security team by email when GuardDuty detects a high-severity finding.",
+      "question": "A company must alert the security team by email when GuardDuty in any member account generates a finding with severity 7 or higher. GuardDuty uses a delegated administrator. Order the flow from detection to notification.",
       "options": [
         {
           "id": "a",
-          "text": "GuardDuty generates the finding"
+          "text": "GuardDuty sends the finding event to EventBridge in the delegated administrator account."
         },
         {
           "id": "b",
-          "text": "GuardDuty publishes the finding event to EventBridge"
+          "text": "GuardDuty in the member account generates the finding."
         },
         {
           "id": "c",
-          "text": "An EventBridge rule matches severity 7 or higher"
+          "text": "An EventBridge rule with a numeric severity filter of 7 or higher matches the event."
         },
         {
           "id": "d",
-          "text": "The rule sends the event to an SNS topic"
+          "text": "The finding is available in the GuardDuty delegated administrator account."
         },
         {
           "id": "e",
-          "text": "SNS delivers the email to the subscribed team"
+          "text": "The rule's SNS topic target sends an email to the subscribed security team."
         }
       ],
       "correct": [
-        "a",
         "b",
-        "c",
         "d",
+        "a",
+        "c",
         "e"
       ],
-      "explanation": "GuardDuty envía los hallazgos a EventBridge automáticamente; la regla filtra y SNS distribuye.",
+      "explanation": "Con un delegated administrator, los hallazgos de las cuentas miembro también se publican como eventos en EventBridge de la cuenta administradora. Una sola regla allí, con filtro numérico de severidad, cubre todas las cuentas.",
       "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_findings_eventbridge.html"
     }
   ]
