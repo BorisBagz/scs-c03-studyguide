@@ -54,3 +54,7 @@ python3 scripts/audit_questions.py         # auditoría de dificultad
 ```
 
 `scripts/bank/lib.py` valida el esquema (4 opciones en single, `(Select N.)` en multiple, `why_wrong` para cada distractor, referencia https) y reparte la posición de la respuesta correcta entre A–D de forma determinista. Las referencias se verificaron contra docs.aws.amazon.com detectando redirecciones (una página inexistente redirige a la raíz de la guía con HTTP 200).
+
+## Orden de opciones en la app
+
+El orden de las preguntas y el de las opciones se barajan en cada intento (`QuizEngine.shuffleOptions` en `frontend/js/quiz.js`). Las letras se reasignan según la posición mostrada y `correct` y `why_wrong` se reescriben, así que **el texto de las preguntas no debe citar letras** ("la opción B", "A y C"). En el simulacro la semilla se guarda (`shuffleSeed`), de modo que el orden es estable al retomarlo. Ordering y matching no cambian.

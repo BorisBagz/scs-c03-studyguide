@@ -81,10 +81,50 @@ const QuizEngine = (() => {
       if (spec.limit) list = shuffle(list).slice(0, spec.limit);
       currentDomain = spec.domain;
     }
-    currentQuestions = shuffle(list);
+    currentQuestions = shuffle(list).map((q) => shuffleOptions(q));
     currentIndex = 0;
     userAnswers = new Array(currentQuestions.length).fill(null);
     return currentQuestions.length;
+  }
+
+  // PRNG con semilla (mulberry32) para que el orden sea estable al retomar un simulacro.
+  function seededRandom(seed) {
+    let h = 1779033703 ^ seed.length;
+    for (let i = 0; i < seed.length; i++) {
+      h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    let a = h >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Baraja las opciones de single/scenario/multiple y reasigna las letras en orden (a, b, c...),
+  // reescribiendo `correct` y `why_wrong` para que sigan cuadrando. Ordering y matching no se tocan.
+  // Con `seed` el resultado es determinista para esa pregunta; sin semilla es aleatorio.
+  function shuffleOptions(q, seed) {
+    if (q.type === "ordering" || q.type === "matching" || !Array.isArray(q.options)) return q;
+    const rnd = seed === undefined || seed === null ? Math.random : seededRandom(`${seed}|${q.id}`);
+    const idx = q.options.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    const map = {};
+    const options = idx.map((oi, k) => {
+      const o = q.options[oi];
+      const id = String.fromCharCode(97 + k);
+      map[o.id] = id;
+      return { ...o, id };
+    });
+    const why_wrong = q.why_wrong
+      ? Object.fromEntries(Object.entries(q.why_wrong).map(([k, v]) => [map[k] || k, v]))
+      : q.why_wrong;
+    return { ...q, options, correct: q.correct.map((c) => map[c] || c).sort(), why_wrong };
   }
 
   function shuffle(arr) {
@@ -171,6 +211,7 @@ const QuizEngine = (() => {
     fetchAll,
     grade,
     shuffle,
+    shuffleOptions,
     EXAM_SIZE,
     SHORT_SIZE,
     QUICK_SIZE,

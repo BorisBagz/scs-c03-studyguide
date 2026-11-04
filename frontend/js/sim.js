@@ -132,9 +132,10 @@ const Sim = (() => {
         layout: {}, // orden inicial de ordering / opciones de matching, estable al navegar
         idx: 0,
         startedAt: now,
+        shuffleSeed: now, // semilla del orden de opciones, para que sea estable al retomar
         deadline: now + MINUTES * 60000,
       };
-      qs = list;
+      qs = list.map((q) => QuizEngine.shuffleOptions(q, st.shuffleSeed));
       save();
       enter(0);
     } catch (e) {
@@ -159,7 +160,11 @@ const Sim = (() => {
         flags: saved.flags.filter((o) => keep.includes(o)).map((o) => keep.indexOf(o)),
         idx: Math.max(0, Math.min(keep.indexOf(saved.idx), keep.length - 1)),
       };
-      qs = st.items.map((it) => ({ ...all[it.id], _domain: it.domain }));
+      // Simulacros guardados antes de barajar opciones no tienen semilla: se conservan sin barajar.
+      qs = st.items.map((it) => {
+        const q = { ...all[it.id], _domain: it.domain };
+        return st.shuffleSeed ? QuizEngine.shuffleOptions(q, st.shuffleSeed) : q;
+      });
       if (!qs.length) {
         discard();
         return renderCard();
