@@ -86,23 +86,29 @@
         </div>
       </section>
       <section id="custom-card" class="exam-card custom-card" aria-labelledby="custom-title">
-        <div>
-          <h2 id="custom-title" class="exam-title">Test personalizado</h2>
-          <p id="custom-sub" class="row-sub">Elige uno o más dominios y cuántas preguntas quieres.</p>
-        </div>
-        <fieldset class="custom-field">
-          <legend>Dominios</legend>
-          <div id="custom-domains" class="custom-domains"></div>
-        </fieldset>
-        <div class="custom-field">
-          <label for="custom-size" class="custom-legend">Número de preguntas</label>
-          <div class="custom-size-row">
-            <div id="custom-presets" class="custom-presets" role="group" aria-label="Cantidades rápidas"></div>
-            <input id="custom-size" class="custom-size" type="number" inputmode="numeric" min="1" step="1" value="20" />
+        <div class="custom-head">
+          <div>
+            <h2 id="custom-title" class="exam-title">Test personalizado</h2>
+            <p id="custom-sub" class="row-sub">Elige los dominios y cuántas preguntas quieres.</p>
           </div>
+          <button id="custom-toggle-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="custom-panel">Personalizar</button>
         </div>
-        <div class="exam-actions">
-          <button id="custom-start-btn" class="btn btn-primary" disabled>Empezar test</button>
+        <div id="custom-panel" class="custom-panel hidden">
+          <fieldset class="custom-field">
+            <legend>Dominios</legend>
+            <div id="custom-domains" class="custom-domains"></div>
+          </fieldset>
+          <div class="custom-field">
+            <label for="custom-size" class="custom-legend">Número de preguntas</label>
+            <div class="custom-size-row">
+              <div id="custom-presets" class="custom-presets" role="group" aria-label="Cantidades rápidas"></div>
+              <input id="custom-size" class="custom-size" type="number" inputmode="numeric" min="1" step="1" value="20" />
+            </div>
+          </div>
+          <p id="custom-detail" class="row-sub"></p>
+          <div class="exam-actions">
+            <button id="custom-start-btn" class="btn btn-primary" disabled>Empezar test</button>
+          </div>
         </div>
       </section>
       <h2 class="section-label">Practicar por dominio</h2>

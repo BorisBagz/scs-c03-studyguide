@@ -2181,3 +2181,6 @@ body[data-view="simReview"] .app-header {
   color: var(--ink);
   font: 600 16px var(--font-body);
 }
+.custom-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.custom-panel { display: grid; gap: 14px; }
+.custom-panel.hidden { display: none; }

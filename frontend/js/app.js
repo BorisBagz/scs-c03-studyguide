@@ -270,13 +270,18 @@ function renderCustomCard() {
   const input = $("#custom-size");
   input.max = avail || "";
   const sel = customSel.size;
-  $("#custom-sub").textContent = !sel
-    ? "Elige uno o más dominios y cuántas preguntas quieres."
+  $("#custom-detail").textContent = !sel
+    ? "Elige al menos un dominio."
     : `${plural(sel, "dominio", "dominios")} · ${plural(avail, "pregunta disponible", "preguntas disponibles")}. Se reparten según el peso de cada dominio en el examen.`;
   $("#custom-start-btn").disabled = !sel || !avail;
   $("#custom-presets").querySelectorAll(".preset").forEach((b) => (b.disabled = !avail));
 }
 
+$("#custom-toggle-btn").addEventListener("click", (e) => {
+  const open = $("#custom-panel").classList.toggle("hidden") === false;
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+  e.currentTarget.textContent = open ? "Ocultar" : "Personalizar";
+});
 $("#custom-domains").addEventListener("change", (e) => {
   const input = e.target.closest("input");
   if (!input) return;
