@@ -4,5 +4,5 @@
 const CONFIG = {
   API_BASE_URL: "https://glg761wja8.execute-api.us-east-1.amazonaws.com/prod",
   COGNITO_DOMAIN: "https://scs-c03-studyguide-boris.auth.us-east-1.amazoncognito.com",
-  CLIENT_ID: "REPLACE_WITH_USER_POOL_CLIENT_ID",
+  CLIENT_ID: "5t77d7imrkkjrmdlhh7eb121nq",
 };
