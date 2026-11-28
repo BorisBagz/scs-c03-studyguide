@@ -1,8 +1,8 @@
-// Copiar a config.js y llenar después de desplegar el backend (sam deploy).
-// Nota: al ser un frontend estático público, esta API key es visible para
-// cualquiera que inspeccione el código fuente. No protege datos sensibles;
-// solo evita que el endpoint reciba tráfico anónimo trivial.
+// Valores publicos (no son secretos): salen de los Outputs del stack SAM
+// (`sam deploy` los imprime). La seguridad la dan el login de Cognito y el
+// authorizer de API Gateway, no el ocultar estos valores.
 const CONFIG = {
   API_BASE_URL: "https://glg761wja8.execute-api.us-east-1.amazonaws.com/prod",
-  API_KEY: "h3jIZKMlh65jnDco57USs4GFoFMZqeBs4dq9jhOO",
+  COGNITO_DOMAIN: "https://scs-c03-studyguide-boris.auth.us-east-1.amazoncognito.com",
+  CLIENT_ID: "REPLACE_WITH_USER_POOL_CLIENT_ID",
 };

@@ -35,19 +35,17 @@ function hasRemoteConfig() {
   return (
     typeof CONFIG !== "undefined" &&
     CONFIG.API_BASE_URL &&
-    !CONFIG.API_BASE_URL.includes("REPLACE")
+    !CONFIG.API_BASE_URL.includes("REPLACE") &&
+    Auth.isLoggedIn()
   );
 }
 
 async function syncAttemptToRemote(attempt) {
   if (!hasRemoteConfig()) return;
   try {
-    await fetch(`${CONFIG.API_BASE_URL}/progress`, {
+    await Auth.fetch("/progress", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": CONFIG.API_KEY,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: "attempt",
         domain: attempt.domain,
@@ -64,12 +62,9 @@ async function syncAttemptToRemote(attempt) {
 async function syncFailedQuestionToRemote(domain, questionId) {
   if (!hasRemoteConfig()) return;
   try {
-    await fetch(`${CONFIG.API_BASE_URL}/progress`, {
+    await Auth.fetch("/progress", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": CONFIG.API_KEY,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         type: "failed_question",
         domain,
@@ -84,12 +79,9 @@ async function syncFailedQuestionToRemote(domain, questionId) {
 async function syncTopicToRemote(topicId, done, updatedAt) {
   if (!hasRemoteConfig()) return;
   try {
-    await fetch(`${CONFIG.API_BASE_URL}/progress`, {
+    await Auth.fetch("/progress", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": CONFIG.API_KEY,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "topic", topicId, done, updatedAt }),
     });
   } catch (e) {
@@ -100,9 +92,7 @@ async function syncTopicToRemote(topicId, done, updatedAt) {
 async function fetchRemoteProgress() {
   if (!hasRemoteConfig()) return null;
   try {
-    const res = await fetch(`${CONFIG.API_BASE_URL}/progress`, {
-      headers: { "x-api-key": CONFIG.API_KEY },
-    });
+    const res = await Auth.fetch("/progress");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     return data.items || [];
