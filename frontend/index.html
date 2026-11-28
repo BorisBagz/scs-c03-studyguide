@@ -36,7 +36,24 @@
       </svg>
       <h1 id="login-title">SCS-C03 Study Guide</h1>
       <p class="lede">Acceso privado</p>
-      <button class="btn btn-primary" id="login-btn" type="button">Iniciar sesión</button>
+      <form id="login-form" class="login-form hidden" novalidate>
+        <div id="step-creds" class="login-step">
+          <label class="field" for="login-email">Correo
+            <input id="login-email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required />
+          </label>
+          <label class="field" for="login-password">Contraseña
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </label>
+        </div>
+        <div id="step-mfa" class="login-step hidden">
+          <label class="field" for="login-code">Código de tu app autenticadora
+            <input id="login-code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" />
+          </label>
+        </div>
+        <button class="btn btn-primary" id="login-submit" type="submit">Entrar</button>
+        <button class="login-link hidden" id="mfa-back" type="button">Volver</button>
+      </form>
+      <button class="login-link hidden" id="login-btn" type="button">Usar acceso de Cognito</button>
       <button class="btn btn-secondary hidden" id="retry-btn" type="button">Reintentar</button>
       <p id="login-msg" class="login-msg" role="status" aria-live="polite"></p>
     </div>

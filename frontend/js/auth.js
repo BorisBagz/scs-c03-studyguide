@@ -113,14 +113,42 @@ const Auth = (() => {
     }
   }
 
+  const region = () => CONFIG.USER_POOL_ID.split("_")[0];
+
+  // POST directo a la API de Cognito (JSON 1.1); es lo que usa el SDK en navegadores.
+  async function idpCall(target, body) {
+    const res = await fetch(`https://cognito-idp.${region()}.amazonaws.com/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": `AWSCognitoIdentityProviderService.${target}`,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(`${target} HTTP ${res.status}`);
+    return res.json();
+  }
+
   async function refresh() {
     const current = loadTokens();
     if (!current?.refresh_token) throw new Error("no session");
     try {
-      const t = await tokenRequest({
-        grant_type: "refresh_token",
-        refresh_token: current.refresh_token,
-      });
+      let t;
+      if (current.via === "password") {
+        const r = (
+          await idpCall("InitiateAuth", {
+            AuthFlow: "REFRESH_TOKEN_AUTH",
+            ClientId: CONFIG.CLIENT_ID,
+            AuthParameters: { REFRESH_TOKEN: current.refresh_token },
+          })
+        ).AuthenticationResult;
+        t = { id_token: r.IdToken, access_token: r.AccessToken, expires_in: r.ExpiresIn };
+      } else {
+        t = await tokenRequest({
+          grant_type: "refresh_token",
+          refresh_token: current.refresh_token,
+        });
+      }
       // la respuesta de refresh no trae un refresh_token nuevo: se conserva el actual
       saveTokens({ ...current, ...t, expires_at: Date.now() + t.expires_in * 1000 });
     } catch (e) {
@@ -163,17 +191,162 @@ const Auth = (() => {
     return res;
   }
 
+  // ---------- Login propio (SRP + MFA TOTP) ----------
+  // Usa amazon-cognito-identity-js (js/vendor). Los tokens se guardan con nuestro
+  // formato; la libreria usa un almacenamiento en memoria para no duplicarlos.
+
+  class MemoryStorage {
+    constructor() {
+      this.m = {};
+    }
+    setItem(k, v) {
+      this.m[k] = String(v);
+    }
+    getItem(k) {
+      return k in this.m ? this.m[k] : null;
+    }
+    removeItem(k) {
+      delete this.m[k];
+    }
+    clear() {
+      this.m = {};
+    }
+  }
+
+  let pendingUser = null;
+
+  function passwordLoginConfigured() {
+    return Boolean(CONFIG.USER_POOL_ID) && !CONFIG.USER_POOL_ID.includes("REPLACE");
+  }
+
+  function friendlyError(e, step) {
+    const code = e?.code || e?.name || "";
+    const err = new Error("No se pudo iniciar sesión.");
+    if (code === "NotAuthorizedException") {
+      // en el paso MFA indica sesion vencida (3 min); en el primero, credenciales malas
+      err.message =
+        step === "mfa"
+          ? "La verificación expiró. Ingresa de nuevo tu correo y contraseña."
+          : "Correo o contraseña incorrectos.";
+      err.restart = step === "mfa";
+    } else if (code === "CodeMismatchException") {
+      err.message = "Código incorrecto. Revisa tu app autenticadora.";
+    } else if (code === "ExpiredCodeException") {
+      err.message = "El código expiró. Ingresa de nuevo tu correo y contraseña.";
+      err.restart = true;
+    } else if (code === "TooManyRequestsException" || code === "LimitExceededException") {
+      err.message = "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.";
+    } else if (code === "NetworkError" || /network/i.test(e?.message || "")) {
+      err.message = "Sin conexión. Revisa tu red e inténtalo de nuevo.";
+    } else if (code === "PasswordResetRequiredException" || code === "UserNotConfirmedException") {
+      err.message = "Esta cuenta necesita un paso adicional: usa el acceso de Cognito.";
+    }
+    return err;
+  }
+
+  function saveSession(session) {
+    const id = session.getIdToken();
+    saveTokens({
+      id_token: id.getJwtToken(),
+      access_token: session.getAccessToken().getJwtToken(),
+      refresh_token: session.getRefreshToken().getToken(),
+      expires_at: id.getExpiration() * 1000,
+      via: "password",
+    });
+  }
+
+  // Resuelve "done" (sesion lista) o "mfa" (falta el codigo TOTP).
+  function loginWithPassword(email, password) {
+    return new Promise((resolve, reject) => {
+      const lib = window.AmazonCognitoIdentity;
+      const pool = new lib.CognitoUserPool({
+        UserPoolId: CONFIG.USER_POOL_ID,
+        ClientId: CONFIG.CLIENT_ID,
+        Storage: new MemoryStorage(),
+      });
+      const user = new lib.CognitoUser({ Username: email, Pool: pool, Storage: new MemoryStorage() });
+      const needsHosted = () => {
+        pendingUser = null;
+        reject(new Error("Esta cuenta necesita un paso adicional: usa el acceso de Cognito."));
+      };
+      pendingUser = user;
+      user.authenticateUser(new lib.AuthenticationDetails({ Username: email, Password: password }), {
+        onSuccess: (s) => {
+          pendingUser = null;
+          saveSession(s);
+          resolve("done");
+        },
+        onFailure: (e) => {
+          pendingUser = null;
+          reject(friendlyError(e, "credentials"));
+        },
+        totpRequired: () => resolve("mfa"),
+        mfaRequired: needsHosted,
+        mfaSetup: needsHosted,
+        selectMFAType: needsHosted,
+        newPasswordRequired: needsHosted,
+      });
+    });
+  }
+
+  function submitMfaCode(code) {
+    return new Promise((resolve, reject) => {
+      if (!pendingUser) {
+        const err = new Error("La verificación expiró. Ingresa de nuevo tu correo y contraseña.");
+        err.restart = true;
+        reject(err);
+        return;
+      }
+      pendingUser.sendMFACode(
+        code,
+        {
+          onSuccess: (s) => {
+            pendingUser = null;
+            saveSession(s);
+            resolve("done");
+          },
+          onFailure: (e) => {
+            const err = friendlyError(e, "mfa");
+            if (err.restart) pendingUser = null;
+            reject(err);
+          },
+        },
+        "SOFTWARE_TOKEN_MFA"
+      );
+    });
+  }
+
   function logout() {
+    const t = loadTokens();
     clearTokens();
     try {
       localStorage.removeItem(PROGRESS_KEY); // no dejar progreso en un dispositivo ajeno
     } catch (e) {
       /* opcional */
     }
+    if (t?.refresh_token && passwordLoginConfigured()) {
+      // best effort: invalida el refresh token en Cognito
+      idpCall("RevokeToken", { Token: t.refresh_token, ClientId: CONFIG.CLIENT_ID }).catch(() => {});
+    }
+    if (t?.via === "password") {
+      location.assign(REDIRECT_URI);
+      return;
+    }
     const url = new URL(`${CONFIG.COGNITO_DOMAIN}/logout`);
     url.search = new URLSearchParams({ client_id: CONFIG.CLIENT_ID, logout_uri: REDIRECT_URI });
     location.assign(url.toString());
   }
 
-  return { configured, isLoggedIn, login, logout, clearSession: clearTokens, handleCallback, fetch: apiFetch };
+  return {
+    configured,
+    passwordLoginConfigured,
+    isLoggedIn,
+    login, // acceso con el login alojado de Cognito (respaldo)
+    loginWithPassword,
+    submitMfaCode,
+    logout,
+    clearSession: clearTokens,
+    handleCallback,
+    fetch: apiFetch,
+  };
 })();
