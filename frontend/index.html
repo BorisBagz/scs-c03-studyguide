@@ -11,6 +11,7 @@
       if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
+  <meta name="app-version" content="__VERSION__" />
   <title>SCS-C03 Study Guide</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -19,8 +20,28 @@
        asi el navegador descarga archivos nuevos en cada publicacion. -->
   <link rel="stylesheet" href="css/styles.css?v=__VERSION__" />
 </head>
-<body data-view="home">
+<body data-view="home" class="locked">
   <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <!-- Pantalla de acceso: lo unico visible sin sesion. El contenido llega del API tras el login. -->
+  <section id="login-screen" class="login-screen" aria-labelledby="login-title">
+    <div class="login-card">
+      <svg class="login-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="0.6" y="9" width="3.6" height="20" rx="1.2" fill="#0E8A9B" />
+        <rect x="5.6" y="12" width="3.6" height="17" rx="1.2" fill="#D1432B" />
+        <rect x="10.6" y="7" width="3.6" height="22" rx="1.2" fill="#3F4FD1" />
+        <rect x="15.6" y="4" width="3.6" height="25" rx="1.2" fill="#C98A00" />
+        <rect x="20.6" y="7" width="3.6" height="22" rx="1.2" fill="#7C3FB8" />
+        <rect x="25.6" y="12" width="3.6" height="17" rx="1.2" fill="#2E8B57" />
+      </svg>
+      <h1 id="login-title">SCS-C03 Study Guide</h1>
+      <p class="lede">Acceso privado</p>
+      <button class="btn btn-primary" id="login-btn" type="button">Iniciar sesión</button>
+      <button class="btn btn-secondary hidden" id="retry-btn" type="button">Reintentar</button>
+      <p id="login-msg" class="login-msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
 
   <header class="app-header">
     <div class="brand">
@@ -36,10 +57,15 @@
       <span class="brand-sub">Study Guide</span>
     </div>
 
-    <button id="theme-btn" class="icon-btn theme-btn" type="button" aria-label="Activar modo nocturno" aria-pressed="false">
-      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
-      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-    </button>
+    <div class="header-actions">
+      <button id="theme-btn" class="icon-btn theme-btn" type="button" aria-label="Activar modo nocturno" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+      </button>
+      <button id="logout-btn" class="icon-btn" type="button" aria-label="Cerrar sesión" title="Cerrar sesión">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9" /></svg>
+      </button>
+    </div>
     <nav class="tabs" aria-label="Secciones">
       <button class="tab" data-view="home" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20V8M22 20H2" /></svg>
@@ -196,14 +222,10 @@
     </section>
   </main>
 
-  <script src="js/modules.js?v=__VERSION__"></script>
-  <!-- config.js es opcional; si falta, la app funciona en modo solo-local. -->
-  <script src="js/config.js?v=__VERSION__" onerror="console.warn('config.js no encontrado: modo solo-local')"></script>
-  <script src="js/progress.js?v=__VERSION__"></script>
-  <script src="js/quiz.js?v=__VERSION__"></script>
-  <script src="js/app.js?v=__VERSION__"></script>
-  <script src="js/sim.js?v=__VERSION__"></script>
-  <script src="js/vendor/marked.umd.js?v=__VERSION__"></script>
-  <script src="js/theory.js?v=__VERSION__"></script>
+  <!-- Solo auth/content/boot cargan de inicio; el resto de scripts los inyecta boot.js tras el login. -->
+  <script src="js/config.js?v=__VERSION__"></script>
+  <script src="js/auth.js?v=__VERSION__"></script>
+  <script src="js/content.js?v=__VERSION__"></script>
+  <script src="js/boot.js?v=__VERSION__"></script>
 </body>
 </html>

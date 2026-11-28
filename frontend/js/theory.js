@@ -11,11 +11,7 @@ const Theory = (() => {
 
   function loadIndex() {
     if (!indexPromise) {
-      indexPromise = fetch("data/theory/index.json", { cache: "no-cache" })
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        })
+      indexPromise = Content.theoryIndex()
         .catch((e) => {
           indexPromise = null; // permite reintentar
           throw e;
@@ -27,9 +23,7 @@ const Theory = (() => {
   async function loadMarkdown(domainId, topicId) {
     const key = `${domainId}/${topicId}`;
     if (!markdownCache[key]) {
-      const res = await fetch(`data/theory/${key}.md`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      markdownCache[key] = await res.text();
+      markdownCache[key] = await Content.markdown(key);
     }
     return markdownCache[key];
   }

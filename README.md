@@ -1,35 +1,40 @@
-# SCS-C03 Study Guide
+# SCS-C03 Study Guide (frontend)
 
-Plataforma personal de preparación para el examen **AWS Certified Security - Specialty (SCS-C03)**.
+Frontend estático de la plataforma personal de preparación para **AWS Certified Security - Specialty (SCS-C03)**, hosteado en GitHub Pages.
 
-## Funcionalidades
+Este repo es **público y no contiene preguntas, teoría ni backend**. Sin sesión, el sitio solo muestra una pantalla de login. Tras iniciar sesión (Amazon Cognito, usuario único con MFA), el navegador descarga el contenido desde un API protegido. El contenido y el backend viven en el repo privado `scs-c03-studyguide-private`.
 
-1. **Motor de quizzes** — preguntas de práctica (opción única, opción múltiple, escenario) con score por intento, por dominio y acumulado histórico.
-2. **Módulos de estudio** organizados por los 6 dominios oficiales del examen.
-3. **Registro de avance** — progreso por módulo, preguntas falladas para repaso espaciado, tendencia de score en el tiempo, sincronizado entre dispositivos (laptop/teléfono).
-
-## Stack
-
-- **Frontend**: HTML/CSS/JS estático, sin frameworks, hosteado en GitHub Pages. Sin sistema de usuarios (proyecto de un solo usuario).
-- **Datos de quiz**: archivos JSON por dominio en `frontend/data/questions/`.
-- **Backend**: API Gateway + Lambda + DynamoDB (AWS SAM), dentro del free tier. Sincroniza progreso entre dispositivos. Protegido con API key simple (header fijo, sin auth de usuarios).
-
-## Estructura del repo
+## Cómo funciona
 
 ```
-frontend/
-  index.html
-  css/
-  js/
-  data/questions/        # un JSON por dominio
-backend/
-  lambda/
-    get-progress/
-    put-progress/
-  infra/
-    template.yaml         # SAM template
-docs/                      # notas de diseño, mapeo de dominios/pesos
+GitHub Pages (este repo)         AWS (repo privado)
+index.html, js, css   ─login──►  Cognito managed login (OAuth code + PKCE)
+(sin contenido)       ◄─tokens─
+                      ─Authorization: id_token─►  API Gateway + Cognito authorizer
+                                                    GET /content  → preguntas + teoría
+                                                    GET/POST /progress → DynamoDB
 ```
+
+- `js/auth.js` — login PKCE, tokens en `localStorage`, refresh automático.
+- `js/content.js` — descarga `GET /content` una vez por carga de página.
+- `js/boot.js` — callback de OAuth → sesión → contenido → inyecta el resto de scripts.
+- `js/config.js` — valores públicos del stack (URL del API, dominio de Cognito, client id).
+
+## Configuración
+
+Tras desplegar el backend (ver README del repo privado), copiar a `frontend/js/config.js` los Outputs del stack: `ApiBaseUrl`, `CognitoDomain` y `UserPoolClientId`.
+
+## Desarrollo local
+
+```bash
+cd frontend && python3 -m http.server 8000
+```
+
+Abrir `http://localhost:8000/` (esa URL está en los callbacks permitidos del app client).
+
+## Deploy
+
+GitHub Action `deploy-pages.yml`: cada push a `main` que toque `frontend/` publica la carpeta `frontend/`.
 
 ## Dominios del examen (SCS-C03)
 
@@ -43,16 +48,3 @@ Verificado contra el exam guide oficial de AWS (2026-10-26): https://docs.aws.am
 | 4 | Identity and Access Management | 20% |
 | 5 | Data Protection | 18% |
 | 6 | Security Foundations and Governance | 14% |
-
-> Nota: estos dominios y pesos reemplazan una agrupación informal usada al inicio del proyecto (que combinaba "Threat Detection and Incident Response" como un solo dominio y listaba "Security Logging and Monitoring" como dominio independiente). Esa agrupación no corresponde al exam guide actual del SCS-C03 y fue corregida aquí.
-
-## Desarrollo local
-
-Frontend: servir `frontend/` con cualquier servidor estático (`python3 -m http.server` dentro de la carpeta).
-
-Backend: ver `backend/infra/README.md` (pendiente) para build/deploy con SAM CLI.
-
-## Deploy
-
-- Frontend → GitHub Pages (rama `main`, carpeta `/frontend` o GitHub Action de build, a definir).
-- Backend → `sam build && sam deploy` manual (fuera del alcance de CI por ahora, proyecto personal).

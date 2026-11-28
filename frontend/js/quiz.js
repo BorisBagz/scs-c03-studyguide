@@ -11,10 +11,7 @@ const QuizEngine = (() => {
   const QUICK_SIZE = 15;
 
   async function fetchDomain(d) {
-    // no-cache: revalida contra el servidor (ETag) para ver preguntas nuevas al publicar
-    const res = await fetch(`data/questions/${d.file}`, { cache: "no-cache" });
-    if (!res.ok) throw new Error(`No se pudo cargar ${d.file} (HTTP ${res.status})`);
-    const data = await res.json();
+    const data = await Content.questions(d.file);
     return data.questions.map((q) => ({ ...q, _domain: d.id }));
   }
 

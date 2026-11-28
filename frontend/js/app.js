@@ -313,9 +313,7 @@ async function loadQuestionCounts() {
   await Promise.all(
     DOMAINS.map(async (d) => {
       try {
-        const res = await fetch(`data/questions/${d.file}`, { cache: "no-cache" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        questionCounts[d.id] = (await res.json()).questions.length;
+        questionCounts[d.id] = (await Content.questions(d.file)).questions.length;
       } catch (e) {
         console.warn(`No se pudo contar preguntas de ${d.id}:`, e);
         questionCounts[d.id] = null;
